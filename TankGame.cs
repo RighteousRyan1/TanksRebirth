@@ -153,6 +153,7 @@ public class TankGame : Game {
         Directory.CreateDirectory(Path.Combine(SaveDirectory, "Backup"));
         ClientLog = new(Path.Combine(SaveDirectory, "Logs"), "tanks_rebirth_client");
         IngameConsole = new GameConsole(this);
+        IngameConsole.Log($"args: {string.Join(", ", GameLauncher.Args)}", Color.Aqua);
         ClientLog.OnLogWrite += WriteToIngameConsole;
 
         GameDirectory = Directory.GetCurrentDirectory();
@@ -257,10 +258,10 @@ public class TankGame : Game {
             PingMenu.Initialize();
 
             GameHandler.MapEvents();
-            ClientLog.Write($"Mapped events...", RebirthLogLevel.Info);
+            ClientLog.Write($"Mapped events.", RebirthLogLevel.Info);
 
             DiscordRichPresence.Load();
-            ClientLog.Write($"Loaded Discord Rich Presence...", RebirthLogLevel.Info);
+            ClientLog.Write($"Loaded Discord Rich Presence.", RebirthLogLevel.Info);
 
             // systems = ReflectionUtils.GetInheritedTypesOf<IGameSystem>(Assembly.GetExecutingAssembly());
 
@@ -523,15 +524,11 @@ public class TankGame : Game {
 
             TextureGlobals.CreateDynamicTexturesAsync(GraphicsDevice);
 
-            ConfigLoader = new(Settings, _options, Path.Combine(SaveDirectory, "settings.json"));
-            if (!File.Exists(Path.Combine(SaveDirectory, "settings.json"))) {
-                Settings = new();
-
+            var settingsPath = Path.Combine(SaveDirectory, "settings.json");
+            ConfigLoader = new(new GameConfig(), _options, settingsPath);
+            Settings = File.Exists(settingsPath) ? ConfigLoader.Deserialize() : ConfigLoader.Object;
+            if (!File.Exists(settingsPath))
                 ConfigLoader.Serialize(true);
-            }
-            else {
-                Settings = ConfigLoader.Deserialize();
-            }
 
             // english is loaded so fallback characters work.
             FontGlobals.LoadLocalizedFont(LangCode.English);
@@ -893,10 +890,7 @@ public class TankGame : Game {
             ClientLog.Write(str, RebirthLogLevel.Info);
         }
         if (openFile)
-            Process.Start(new ProcessStartInfo(ClientLog.FileName) {
-                UseShellExecute = true,
-                WorkingDirectory = Path.Combine(SaveDirectory, "Logs"),
-            });
+            ProcessUtils.PathOpenQuick(ClientLog.FileName, Path.Combine(SaveDirectory, "Logs"));
     }
     public static void Quit() => Instance.Exit();
     public void PrepareGameBuffers(SpriteBatch spriteBatch) {

@@ -27,9 +27,17 @@ public struct JsonHandler<T> {
     }
 
     public T Deserialize() {
-        // how did i never notice that File.Create just happens. with no recourse.... world's best progarmmer!!!
-        if (!File.Exists(JsonPath)) File.WriteAllText(JsonPath, string.Empty);
-        var asDeserialized = JsonSerializer.Deserialize<T>(File.ReadAllText(JsonPath), Options)!;
+        if (!File.Exists(JsonPath)) return Object;
+
+        var text = File.ReadAllText(JsonPath);
+        if (string.IsNullOrWhiteSpace(text)) return Object;
+
+        T? asDeserialized;
+        try { asDeserialized = JsonSerializer.Deserialize<T>(text, Options); } catch (JsonException) { return Object; }
+
+        // in case the file is just "null" l;ol
+        if (asDeserialized is null) return Object;
+
         Object = asDeserialized;
         return asDeserialized;
     }

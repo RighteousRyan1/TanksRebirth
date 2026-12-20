@@ -124,6 +124,7 @@ public static class ModLoader {
     public static bool TryMakeTargetsFile() {
         var path = Path.Combine(ModsPath, "TanksRebirth.targets");
         if (File.Exists(path)) return false;
+        if (!Directory.Exists(ModsPath)) Directory.CreateDirectory(ModsPath);
 
         // long string or idiot
         var txt = "<Project>\r\n  " +

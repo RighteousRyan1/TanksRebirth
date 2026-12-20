@@ -1,6 +1,7 @@
 using FontStashSharp;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
 using System;
 using System.Collections.Generic;
 using TanksRebirth.GameContent.Globals;
@@ -369,8 +370,10 @@ public sealed class ModsInfoBar : UIElement {
         if (hovered < 0 || hovered >= entries.Count) {
             var half = inner.Height / 2;
             DrawWrapped(spriteBatch, Hint, new Rectangle(inner.X, inner.Y, inner.Width, half), Color.White, 0.55f, true);
-            DrawWrapped(spriteBatch, $"Mods are loaded from: {ModLoader.ModsPath}", new Rectangle(inner.X, inner.Y + half, inner.Width, inner.Height - half),
+            DrawWrapped(spriteBatch, $"Press TAB to open mods folder.", new Rectangle(inner.X, inner.Y + half, inner.Width, inner.Height - half),
                 Color.LightGray, 0.5f, true);
+
+            if (InputUtils.KeyJustPressed(Keys.Tab)) ProcessUtils.PathOpenQuick(ModLoader.ModsPath);
             return;
         }
 
