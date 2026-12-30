@@ -106,7 +106,7 @@ public sealed class MapGrid : IEnumerable<MapCell> {
     /// <summary>The cell with the given <see cref="MapCell.Index"/>.</summary>
     public MapCell GetByIndex(int index) => _cells[index];
 
-    public bool InBounds(int x, int y) => x < Width && y < Height;
+    public bool InBounds(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height;
 
     /// <summary>The cell at (<paramref name="x"/>, <paramref name="y"/>), or false if that's outside the grid.</summary>
     public bool TryGetCell(int x, int y, out MapCell cell) {

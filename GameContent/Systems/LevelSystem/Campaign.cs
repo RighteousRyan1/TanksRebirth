@@ -150,6 +150,15 @@ public class Campaign {
             }
         }
 
+        // the extra players aren't part of the mission, so they must stay out of CurrentTrackedSpawns and of the level editor
+        if (!Client.IsConnected() && !LevelEditorUI.IsActive && !MainMenuUI.IsActive) {
+            foreach (var spawn in ExtraPlayerSpawns.Find(mission, GameHandler.MAX_PLAYERS)) {
+                var template = spawn;
+                OnPreLoadTank?.Invoke(ref template);
+                LoadPlayer(mission, template, MathF.Round(template.Rotation, roundingFactor), hasSpawnedCompanion);
+            }
+        }
+
         for (int b = 0; b < mission.Blocks.Length; b++) {
             var template = mission.Blocks[b];
 
