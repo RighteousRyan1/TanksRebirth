@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -119,6 +120,16 @@ public class Campaign {
         var flip = LevelEditorUI.IsActive ? 0 : Modifiers.Get(Modifiers.FLIP);
         var mission = Modifiers.FlipMission(LoadedMission, x: (flip & 1) != 0, y: (flip & 2) != 0);
 
+        // the extra players aren't part of the mission, so they must stay out of CurrentTrackedSpawns and of the level editor
+        List<TankTemplate> extraPlayers = [];
+        if (!Client.IsConnected() && !LevelEditorUI.IsActive && !MainMenuUI.IsActive) {
+            // up to 4 players, everyone starts exactly where the mission says
+            if (PlayerTank.NumLocalPlayers > 4)
+                mission = ExtraPlayerSpawns.Arrange(mission, GameHandler.MAX_PLAYERS, out extraPlayers);
+            else
+                extraPlayers = ExtraPlayerSpawns.Find(mission, GameHandler.MAX_PLAYERS);
+        }
+
         // do not be confused by there being more tanks than there is visible. Tanks also contains the players that are not spawned
         for (int i = 0; i < mission.Tanks.Length; i++) {
             var template = mission.Tanks[i];
@@ -152,13 +163,10 @@ public class Campaign {
             }
         }
 
-        // the extra players aren't part of the mission, so they must stay out of CurrentTrackedSpawns and of the level editor
-        if (!Client.IsConnected() && !LevelEditorUI.IsActive && !MainMenuUI.IsActive) {
-            foreach (var spawn in ExtraPlayerSpawns.Find(mission, GameHandler.MAX_PLAYERS)) {
-                var template = spawn;
-                OnPreLoadTank?.Invoke(ref template);
-                LoadPlayer(mission, template, MathF.Round(template.Rotation, roundingFactor), hasSpawnedCompanion);
-            }
+        foreach (var spawn in extraPlayers) {
+            var template = spawn;
+            OnPreLoadTank?.Invoke(ref template);
+            LoadPlayer(mission, template, MathF.Round(template.Rotation, roundingFactor), hasSpawnedCompanion);
         }
 
         for (int b = 0; b < mission.Blocks.Length; b++) {
