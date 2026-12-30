@@ -433,6 +433,15 @@ public static class IntermissionSystem {
         var count = clientConnected ? Server.CurrentClientCount : PlayerTank.NumLocalPlayers;
         var slots = clientConnected ? GameHandler.MAX_PLAYERS : count;
 
+        // in virtual coordinates (1920x1080): the room that a player needs, from their tank to their lives
+        const float PLAYER_WIDTH = 330f, SCREEN_MARGIN = 40f;
+        bool crowded = 1920f / (count + 1) < PLAYER_WIDTH;
+        // use the whole width before shrinking anything, and keep each tank closer to its lives than to its neighbor
+        float playerSpacing = crowded ? (1920f - SCREEN_MARGIN * 2) / count : 1920f / (count + 1);
+        float playerScale = MathF.Min(1f, playerSpacing / PLAYER_WIDTH);
+        float tankDistance = crowded ? 90f : 130f;
+        float livesDistance = crowded ? 62f : 75f;
+
         // where the player is drawn, counting only the slots that are taken
         int place = 0;
         for (int i = 0; i < slots; i++) {
@@ -452,33 +461,34 @@ public static class IntermissionSystem {
             var brightPlayerColor = ColorUtils.ChangeColorBrightness(PlayerID.PlayerTankColors[i], 0.85f);
             var brighterPlayerColor = ColorUtils.ChangeColorBrightness(PlayerID.PlayerTankColors[i], 0.25f);
 
-            var pos = new Vector2(WindowUtils.WindowWidth / (count + 1) * place, WindowUtils.WindowHeight / 2 + 375.ToResolutionY());
+            float x = crowded ? SCREEN_MARGIN + playerSpacing * (place - 0.5f) : playerSpacing * place;
+            var pos = new Vector2(x, 1080f / 2 + 375).ToResolution();
 
             var lerpedColor = Color.Lerp(brightPlayerColor, GradientTopColor, brightness);
 
-            var lifeText = $"×  {PlayerTank.Lives[i]}";
+            var lifeText = (crowded ? "× " : "×  ") + PlayerTank.Lives[i];
             DrawUtils.DrawStringWithBorderAndShadow(spriteBatch, FontGlobals.RebirthFontLarge,
-                pos + new Vector2(75, -25).ToResolution(),
+                pos + new Vector2(livesDistance, -25).ToResolution() * playerScale,
                 Vector2.One,
                 lifeText,
                 lerpedColor,
                 // hacky or not?
                 PlayerID.PlayerTankColors[i],
-                Vector2.One.ToResolution() * (ShouldDrawBanner ? Vector2.One : BonusLifeAnimator.CurrentScale.Flatten()),
+                Vector2.One.ToResolution() * playerScale * (ShouldDrawBanner ? Vector2.One : BonusLifeAnimator.CurrentScale.Flatten()),
                 1f,
                 Anchor.Center, shadowDistScale: 1.5f, shadowAlpha: 0.5f, borderThickness: 1f);
 
             DrawUtils.DrawStringWithShadow(spriteBatch, FontGlobals.RebirthFontLarge,
-                pos - new Vector2(0, 75).ToResolution(),
+                pos - new Vector2(0, 75).ToResolution() * playerScale,
                 Vector2.One,
                 name,
                 PlayerID.PlayerTankColors[i],
                 new Vector2(0.3f).ToResolution(),
                 1f,
                 Anchor.Center, shadowDistScale: 1.5f, shadowAlpha: 0.5f);
-            DrawUtils.DrawTextureWithShadow(spriteBatch, tnk2d, pos - new Vector2(130, 0).ToResolution(), Vector2.One,
-                brighterPlayerColor, new Vector2(1.5f).ToResolution(), 1f, Anchor.Center,
-                shadowDistScale: 1f.ToResolutionF(), shadowAlpha: 0.5f);
+            DrawUtils.DrawTextureWithShadow(spriteBatch, tnk2d, pos - new Vector2(tankDistance, 0).ToResolution() * playerScale, Vector2.One,
+                brighterPlayerColor, new Vector2(1.5f).ToResolution() * playerScale, 1f, Anchor.Center,
+                shadowDistScale: 1f.ToResolutionF() * playerScale, shadowAlpha: 0.5f);
         }
 
         oldBlack = BlackAlpha;
