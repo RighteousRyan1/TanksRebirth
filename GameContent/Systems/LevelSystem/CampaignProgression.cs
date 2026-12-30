@@ -62,6 +62,9 @@ public static class CampaignProgression {
         // ... under laggy conditions this could be flawed. i hope not.
         if (Client.IsConnected() && !Client.IsHost()) return;
 
+        // a versus match has its own rules
+        if (VersusMode.VersusMatch.IsActive) return;
+
         if (CampaignGlobals.LoadedCampaign.CachedMissions[0].Name is null)
             return;
 

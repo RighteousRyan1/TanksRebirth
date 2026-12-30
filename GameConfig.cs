@@ -70,6 +70,7 @@ public class GameConfig {
     public GameplaySettings Gameplay = new();
     public ThemeSettings Theme = new();
     public DynLightSettings Lighting = new();
+    public GameContent.VersusMode.VersusSettings Versus = new();
 
     // idk what category this should go under
     public LangCode Language = LangCode.English;

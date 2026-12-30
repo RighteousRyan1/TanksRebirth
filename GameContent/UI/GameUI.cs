@@ -247,6 +247,11 @@ public static class GameUI {
         OptionsButton.IsVisible = false;
         TankMusicSystem.StopAll();
 
+        if (VersusMode.VersusMatch.IsActive) {
+            VersusMode.VersusMatch.Restart();
+            return;
+        }
+
         // freeze everything while the intermission fades in
         IntermissionSystem.IsAwaitingNewMission = true;
         CampaignGlobals.InMission = false;
@@ -391,6 +396,11 @@ public static class GameUI {
         }
         if (MainMenuUI.MenuState == MainMenuUI.UIState.StatsMenu)
             MainMenuUI.MenuState = MainMenuUI.UIState.PrimaryMenu;
+
+        if (MainMenuUI.IsActive && MainMenuUI.MenuState == MainMenuUI.UIState.Versus) {
+            MainMenuUI.MenuState = MainMenuUI.UIState.PlayList;
+            return;
+        }
 
         // WHAT THE HELL IS THIS CODE????
         if (MainMenuUI.IsActive) {

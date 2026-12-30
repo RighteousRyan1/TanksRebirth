@@ -844,6 +844,10 @@ public class TankGame : Game {
         LocalPlayers.Update(MainMenuUI.IsActive || GameUI.Paused || !CampaignGlobals.InMission, MainMenuUI.IsActive);
         if (MainMenuUI.IsActive && GamepadSimulator.TakeCampaign() is { } simulatedCampaign)
             MainMenuUI.PrepareGameplay(simulatedCampaign);
+        if (MainMenuUI.IsActive && GamepadSimulator.TakeVersus(Settings.Versus, out bool showsRules)) {
+            if (showsRules) MainMenuUI.OpenVersus();
+            else MainMenuUI.TryStartVersus();
+        }
 
         RoomScene.Update();
         RainShader.Update();

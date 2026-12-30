@@ -108,10 +108,11 @@ public static partial class MainMenuUI {
         var font = FontGlobals.RebirthFont;
         InitializeMain(font);
         InitializeMP(font);
+        InitializeVersus(font);
 
         _menuElements = [PlayButton, PlayButton_SinglePlayer, PlayButton_LevelEditor, PlayButton_Multiplayer, ConnectToServerButton,
             CreateServerButton, UsernameInput, IPInput, PortInput, PasswordInput, ServerNameInput,
-            DifficultiesButton, StatsMenu, CreditsButton, ModsMenuButton];
+            PlayButton_Versus, DifficultiesButton, StatsMenu, CreditsButton, ModsMenuButton];
 
         foreach (var e in _menuElements) {
             e.OnMouseOver = (uiElement) => SoundPlayer.PlaySoundInstance(TickSound, SoundContext.Effect);
@@ -221,6 +222,7 @@ public static partial class MainMenuUI {
         return true;
     }
     public static void TransitionToGame() {
+        VersusMode.VersusMatch.Stop();
         foreach (var elem in campaignNames)
             elem?.Remove();
 
@@ -255,6 +257,7 @@ public static partial class MainMenuUI {
             UpdateGameplay();
     }
     public static void Open() {
+        VersusMode.VersusMatch.Stop();
         OpenUI();
         OpenAudio();
         OpenGP();

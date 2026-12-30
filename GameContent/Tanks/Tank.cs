@@ -577,11 +577,12 @@ public abstract class Tank(bool ignoresRegister) {
     /// <summary>Damage this <see cref="Tank"/>. If it has no armor, destroy it.</summary>
     public virtual void Damage(ITankHurtContext context, bool netSend, Color? colorOverride = null) {
         if (IsDestroyed) return;
+        if (VersusMode.VersusMatch.IsHarmless(this, context)) return;
         if (context is TankHurtContextShell && Properties.Resistance.HasFlag(ResistanceFlags.Shells)) return;
         if (context is TankHurtContextExplosion && Properties.Resistance.HasFlag(ResistanceFlags.Explosions)) return;
 
         var popupColor = context.Source is not null ? context.Source switch {
-            PlayerTank pl => PlayerID.PlayerTankColors[pl.PlayerType],
+            PlayerTank pl => VersusMode.VersusMatch.ColorOf(pl.PlayerType),
             AITank ai => AITank.TankDestructionColors[ai.AiTankType],
             _ => Color.White
         } : colorOverride is null ? Color.White : colorOverride.Value;

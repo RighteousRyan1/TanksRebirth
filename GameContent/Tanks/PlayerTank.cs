@@ -25,6 +25,7 @@ using TanksRebirth.Internals.Common.Framework.Collisions;
 using TanksRebirth.Internals.Common.Framework.Input;
 using TanksRebirth.Internals.Common.Utilities;
 using TanksRebirth.Net;
+using TanksRebirth.GameContent.VersusMode;
 
 namespace TanksRebirth.GameContent.Tanks;
 
@@ -290,7 +291,7 @@ public class PlayerTank : Tank {
                 }
 
                 // THIS MUST HAVE A BETTER WAY
-                if (InputUtils.Click() && (UsesKeyboard || KbPlayer == -2)) {
+                if ((InputUtils.Click() || InputUtils.MouseLeft && VersusMatch.HasAutomaticFire(PlayerId)) && (UsesKeyboard || KbPlayer == -2)) {
                     Shoot();
                 }
             }
@@ -470,7 +471,7 @@ public class PlayerTank : Tank {
             DesiredDirection.X = 1;
         }
 
-        if (GamePadShoot.JustPressed(GamepadIndex))
+        if (GamePadShoot.JustPressed(GamepadIndex) || GamePadShoot.IsPressed(GamepadIndex) && VersusMatch.HasAutomaticFire(PlayerId))
             Shoot(false);
         if (GamePadPlaceMine.JustPressed(GamepadIndex))
             LayMine();
@@ -529,7 +530,7 @@ public class PlayerTank : Tank {
 
             Remove(false);
 
-            var c = PlayerType switch {
+            var c = VersusMatch.SkinOf(PlayerType) switch {
                 PlayerID.Blue => TankDeathMark.CheckColor.Blue,
                 PlayerID.Red => TankDeathMark.CheckColor.Red,
                 PlayerID.Green => TankDeathMark.CheckColor.Green,
@@ -543,6 +544,9 @@ public class PlayerTank : Tank {
             TankDeathMark.Create(this, c);
 
             base.Destroy(context, netSend);
+
+            // being destroyed by a friend is part of the game there
+            if (VersusMatch.IsActive) return;
 
             if (context.Source is not PlayerTank player) return;
 

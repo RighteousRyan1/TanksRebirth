@@ -212,6 +212,7 @@ public class GameHandler {
         SceneManager.HandleSceneVisuals();
 
         IntermissionHandler.Update();
+        VersusMode.VersusMatch.Update();
 
         if (CameraGlobals.OverheadView)
             LevelEditorUI.HandleLevelEditorModifications();

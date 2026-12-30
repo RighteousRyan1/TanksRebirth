@@ -13,18 +13,24 @@ using TanksRebirth.Internals;
 using TanksRebirth.Internals.Common;
 using TanksRebirth.Internals.Common.Utilities;
 using TanksRebirth.Net;
+using TanksRebirth.GameContent.VersusMode;
 
 namespace TanksRebirth.GameContent.UI;
 
 public static class GameSceneUI {
     public static bool DrawingEnabled = true;
     /// <summary>With this many local players, the scores and the shells don't fit anymore: everyone gets a single panel instead.</summary>
-    public static bool UsesPlayerPanels => !Client.IsConnected() && PlayerTank.NumLocalPlayers > 4;
+    public static bool UsesPlayerPanels => VersusMatch.IsActive || !Client.IsConnected() && PlayerTank.NumLocalPlayers > 4;
     static GameSceneUI() {
         // any init logic
     }
     public static void DrawAll() {
         if (!DrawingEnabled) return;
+
+        if (VersusMatch.IsActive) {
+            VersusHud.Draw();
+            return;
+        }
 
         if (!MainMenuUI.IsActive && !LevelEditorUI.IsEditing) {
             var xpBar = GameHandler.ExpBar;
@@ -126,7 +132,7 @@ public static class GameSceneUI {
 
     /// <summary>The number of a player above their tank, for as long as they play.</summary>
     public static void DrawPlayerLabel(SpriteBatch spriteBatch, PlayerTank tank, float scale) {
-        var color = PlayerID.PlayerTankColors[tank.PlayerId];
+        var color = VersusMatch.ColorOf(tank.PlayerId);
         var position = MatrixUtils.ConvertWorldToScreen(Vector3.Zero, tank.DrawParams.World, tank.DrawParams.View, tank.DrawParams.Proj)
             - new Vector2(0, 58f).ToResolution();
         DrawUtils.DrawStringWithBorder(spriteBatch, FontGlobals.RebirthFontLarge, $"P{tank.PlayerId + 1}", position,
@@ -139,7 +145,7 @@ public static class GameSceneUI {
 
     // helpers
     /// <summary>A red cross, in virtual coordinates. The white edge keeps it visible on the name of the red player.</summary>
-    static void DrawCross(Vector2 center, Vector2 size) {
+    internal static void DrawCross(Vector2 center, Vector2 size) {
         foreach (var (thickness, color) in new[] { (10f, Color.White), (6.5f, Color.Red) }) {
             foreach (int direction in new[] { -1, 1 }) {
                 var diagonal = new Vector2(size.X, size.Y * direction).ToResolution();
@@ -150,7 +156,7 @@ public static class GameSceneUI {
             }
         }
     }
-    static void Fill(Vector2 position, Vector2 size, Color color)
+    internal static void Fill(Vector2 position, Vector2 size, Color color)
         => TankGame.SpriteRenderer.Draw(TextureGlobals.Pixels[Color.White], position.ToResolution(), null, color, 0f, Vector2.Zero, size.ToResolution(), default, 0f);
 
     static void DrawScore(Color color, int score, float y, bool flipSide = false, float scale = 1f, float pertrusion = 90) {
