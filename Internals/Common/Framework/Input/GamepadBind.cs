@@ -20,7 +20,7 @@ public class GamepadBind : IInputBind<Buttons> {
         if (PendReassign || index < 0 || index >= InputUtils.MAX_GAMEPADS)
             return false;
 
-        return InputUtils.GamePads[index].Current.IsButtonDown(Assigned);
+        return InputUtils.IsButtonDown(InputUtils.GamePads[index].Current, Assigned);
     }
     public bool PendReassign { get; set; } = false;
     public Buttons Assigned { get; set; } = BindParser.None; // for some reason Buttons.None does not exist. fml

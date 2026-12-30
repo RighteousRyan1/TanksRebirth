@@ -7,7 +7,7 @@ namespace TanksRebirth.Internals.Common;
 /// <summary>
 /// Debug mode that replaces the real gamepads with fake ones (launch with --sim-pads or --sim-pads=N).
 /// They join one after the other, then drive, aim and shoot on their own.
-/// <para>F8: next gamepad, F9: unplug/plug it, F11: press A on it, F12: press Back on it.</para>
+/// <para>F8: next gamepad, F9: unplug/plug it, F11: press A on it, F12: press B on it.</para>
 /// <para>--sim-campaign=Name also starts that campaign on its own, and --sim-unplug keeps unplugging a gamepad for a few seconds.</para>
 /// </summary>
 public static class GamepadSimulator {
@@ -48,7 +48,7 @@ public static class GamepadSimulator {
         if (InputUtils.KeyJustPressed(Keys.F8)) Selected = (Selected + 1) % Count;
         if (InputUtils.KeyJustPressed(Keys.F9)) _plugged[Selected] = !_plugged[Selected];
         if (InputUtils.KeyJustPressed(Keys.F11)) _forced = Buttons.A;
-        if (InputUtils.KeyJustPressed(Keys.F12)) _forced = Buttons.Back;
+        if (InputUtils.KeyJustPressed(Keys.F12)) _forced = Buttons.B;
 
         // every 10 seconds, the next gamepad goes away for 3 seconds
         const int CYCLE = 600;
@@ -76,14 +76,14 @@ public static class GamepadSimulator {
 
         Buttons buttons = pad == Selected ? _forced : 0;
         if (_frame == JOIN_INTERVAL * (pad + 1)) buttons |= Buttons.A;
-        // out of phase, so that it shows who does what
-        if ((_frame + pad * 23) % 180 == 0) buttons |= Buttons.RightShoulder;
+        // out of phase, so that it shows who does what. the rest value is the one of a worn GameCube trigger
+        float trigger = (_frame + pad * 23) % 180 < 5 ? 1f : 0.15f;
 
         float move = _frame / 60f + pad * MathHelper.TwoPi / _indices.Length;
         float aim = -_frame / 90f + pad * MathHelper.TwoPi / _indices.Length;
         return new GamePadState(
             new GamePadThumbSticks(new Vector2(MathF.Cos(move), MathF.Sin(move)), new Vector2(MathF.Cos(aim), MathF.Sin(aim))),
-            new GamePadTriggers(0f, 0f),
+            new GamePadTriggers(0f, trigger),
             new GamePadButtons(buttons),
             new GamePadDPad());
     }

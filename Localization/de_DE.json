@@ -278,7 +278,7 @@
     "KeyboardPlayerDesc": "Welchen Spieler Tastatur und Maus steuern. Die anderen nutzen Gamepads ({0} verbunden).",
     "ResetGamepads": "Gamepads zurücksetzen",
     "ResetGamepadsDesc": "Entfernt alle Gamepads, damit die Spieler in gewünschter Reihenfolge beitreten können.",
-    "GamepadJoin": "Gamepads: A / Kreuz zum Beitreten\nBack / Share zum Verlassen",
+    "GamepadJoin": "Gamepads: A / Kreuz zum Beitreten\nB / Kreis zum Verlassen",
     "GamepadUnplugged": "{0}: Gamepad getrennt. Wieder anschließen und eine Taste drücken (kleinste Nummer zuerst).",
     "InputKeyboard": "Tastatur",
     "InputGamepad": "Gamepad",

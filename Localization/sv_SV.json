@@ -278,7 +278,7 @@
     "KeyboardPlayerDesc": "Vilken spelare tangentbordet och musen styr. De andra använder handkontroller ({0} anslutna).",
     "ResetGamepads": "Återställ handkontroller",
     "ResetGamepadsDesc": "Tar bort alla handkontroller så att spelarna kan gå med i valfri ordning.",
-    "GamepadJoin": "Handkontroller: A / Kryss för att gå med\nBack / Share för att lämna",
+    "GamepadJoin": "Handkontroller: A / Kryss för att gå med\nB / Cirkel för att lämna",
     "GamepadUnplugged": "{0}: handkontroll urkopplad. Anslut den och tryck på en knapp (lägst nummer först).",
     "InputKeyboard": "Tangentbord",
     "InputGamepad": "Handkontroll",

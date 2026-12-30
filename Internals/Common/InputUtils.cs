@@ -311,7 +311,15 @@ public static class InputUtils {
         return _mouseBuffer.AsSpan(0, count);
     }
     public static bool ButtonJustPressed(int index, Buttons button)
-        => GamePads[index].Current.IsButtonDown(button) && GamePads[index].Previous.IsButtonUp(button);
+        => IsButtonDown(GamePads[index].Current, button) && !IsButtonDown(GamePads[index].Previous, button);
+
+    /// <summary>How far a trigger must be pulled to count as pressed. The ones of GameCube controllers never rest exactly at 0.</summary>
+    const float TRIGGER_THRESHOLD = 0.4f;
+    public static bool IsButtonDown(GamePadState state, Buttons button) => button switch {
+        Buttons.LeftTrigger => state.Triggers.Left > TRIGGER_THRESHOLD,
+        Buttons.RightTrigger => state.Triggers.Right > TRIGGER_THRESHOLD,
+        _ => state.IsButtonDown(button)
+    };
     /// <summary>Whether a button (not a stick, trigger or D-Pad) of the gamepad went down this frame.</summary>
     public static bool AnyButtonJustPressed(int index) {
         foreach (var button in GetPressedButtons(GamePads[index].Current.Buttons))

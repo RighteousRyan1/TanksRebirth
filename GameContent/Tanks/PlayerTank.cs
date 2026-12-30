@@ -72,7 +72,8 @@ public class PlayerTank : Tank {
     public static Keybind MoveRight = new("Right", Keys.D);
     public static Keybind PlaceMine = new("Place Mine", Keys.Space);
     public static Keybind ShowShotPath = new("Draw Shot Path", Keys.Q);
-    public static GamepadBind GamePadShoot = new("Fire Bullet", Buttons.RightShoulder);
+    // R2 / RT, or R on a GameCube controller
+    public static GamepadBind GamePadShoot = new("Fire Bullet", Buttons.RightTrigger);
     public static GamepadBind GamePadPlaceMine = new("Place Mine", Buttons.A);
 
     bool playerControl;

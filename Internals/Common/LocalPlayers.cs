@@ -135,7 +135,8 @@ public static class LocalPlayers {
             int player = PlayerOf(i);
             if (player < 0)
                 HandleFreeGamepad(i, allowJoin, inMenu);
-            else if (inMenu && InputUtils.ButtonJustPressed(i, Buttons.Back))
+            // GameCube controllers have no Back button
+            else if (inMenu && (InputUtils.ButtonJustPressed(i, Buttons.B) || InputUtils.ButtonJustPressed(i, Buttons.Back)))
                 Leave(player);
         }
     }

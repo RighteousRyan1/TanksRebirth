@@ -278,7 +278,7 @@
     "KeyboardPlayerDesc": "Qual jogador o teclado e o mouse controlam. Os outros usam controles ({0} conectados).",
     "ResetGamepads": "Redefinir controles",
     "ResetGamepadsDesc": "Remove todos os controles para que os jogadores entrem na ordem que quiserem.",
-    "GamepadJoin": "Controles: A / X para entrar\nBack / Share para sair",
+    "GamepadJoin": "Controles: A / X para entrar\nB / Círculo para sair",
     "GamepadUnplugged": "{0}: controle desconectado. Conecte-o e aperte um botão (menor número primeiro).",
     "InputKeyboard": "Teclado",
     "InputGamepad": "Controle",
