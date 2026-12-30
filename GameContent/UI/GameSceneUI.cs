@@ -1,6 +1,8 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using System;
 using TanksRebirth.GameContent.Globals;
+using TanksRebirth.GameContent.Globals.Assets;
 using TanksRebirth.GameContent.ID;
 using TanksRebirth.GameContent.Systems.LevelSystem;
 using TanksRebirth.GameContent.Tanks;
@@ -16,6 +18,8 @@ namespace TanksRebirth.GameContent.UI;
 
 public static class GameSceneUI {
     public static bool DrawingEnabled = true;
+    /// <summary>With this many local players, the scores and the shells don't fit anymore: everyone gets a single panel instead.</summary>
+    public static bool UsesPlayerPanels => !Client.IsConnected() && PlayerTank.NumLocalPlayers > 4;
     static GameSceneUI() {
         // any init logic
     }
@@ -33,6 +37,10 @@ public static class GameSceneUI {
     }
 
     public static void DrawScores() {
+        if (UsesPlayerPanels) {
+            DrawPlayerPanels();
+            return;
+        }
         var connected = Client.IsConnected();
         var drawCount = connected ? GameHandler.MAX_PLAYERS : PlayerTank.NumLocalPlayers;
         for (int i = 0; i < drawCount; i++) {
@@ -77,7 +85,61 @@ public static class GameSceneUI {
             alpha, Anchor.BottomRight, shadowDistScale: 1f, origMeasureScale: infoScale, shadowAlpha: 0.5f, charSpacing: 5);
     }
 
+    // in virtual coordinates (1920x1080). the frame around the board leaves about 180 on each side
+    const float PANEL_W = 166f, PANEL_H = 112f, PANEL_SPACING = 134f, PANEL_TOP = 280f, PANEL_MARGIN = 8f;
+
+    /// <summary>One panel per player, on the sides of the board: P1 to P4 on the left, P5 to P8 on the right.</summary>
+    static void DrawPlayerPanels() {
+        var spriteBatch = TankGame.SpriteRenderer;
+        var font = FontGlobals.RebirthFontLarge;
+        var shell = GameResources.GetGameResource<Texture2D>("Assets/textures/ui/bullet_ui");
+
+        for (int i = 0; i < PlayerTank.NumLocalPlayers; i++) {
+            bool isRight = i >= 4;
+            var topLeft = new Vector2(isRight ? 1920f - PANEL_MARGIN - PANEL_W : PANEL_MARGIN, PANEL_TOP + i % 4 * PANEL_SPACING);
+            var tank = GameHandler.AllPlayerTanks[i];
+            bool isAlive = tank is { IsDestroyed: false };
+            float alpha = isAlive ? 1f : 0.4f;
+            var color = PlayerID.PlayerTankColors[i];
+
+            Fill(topLeft, new Vector2(PANEL_W, PANEL_H), Color.Black * (isAlive ? 0.65f : 0.4f));
+            Fill(topLeft + new Vector2(isRight ? PANEL_W - 8f : 0f, 0f), new Vector2(8f, PANEL_H), color * alpha);
+
+            float left = topLeft.X + (isRight ? 10f : 18f);
+            const float CONTENT_W = PANEL_W - 28f;
+            DrawUtils.DrawStringWithBorder(spriteBatch, font, $"P{i + 1}", new Vector2(left, topLeft.Y + 36f).ToResolution(),
+                color * alpha, GetReadableBorder(color) * alpha, new Vector2(0.45f).ToResolution(), 0f, Anchor.LeftCenter);
+            DrawUtils.DrawStringWithBorder(spriteBatch, font, PlayerTank.KillCounts[i].ToString(), new Vector2(left + CONTENT_W, topLeft.Y + 36f).ToResolution(),
+                Color.White * alpha, Color.Black * alpha, new Vector2(PlayerTank.KillCounts[i] < 100 ? 0.6f : 0.45f).ToResolution(), 0f, Anchor.RightCenter);
+
+            if (!isAlive) continue;
+            int limit = tank!.Properties.ShellLimit;
+            float slot = CONTENT_W / Math.Max(limit, 5);
+            float scale = slot * 0.85f / shell.Width;
+            for (int s = 0; s < limit; s++)
+                spriteBatch.Draw(shell, new Vector2(left + slot * (s + 0.5f), topLeft.Y + 86f).ToResolution(), null,
+                    s < limit - tank.OwnedShellCount ? PlayerID.PlayerTankColorsBright[i] : Color.DimGray * 0.6f,
+                    0f, shell.Size() / 2, new Vector2(scale).ToResolution(), default, 0f);
+        }
+    }
+
+    /// <summary>The number of a player above their tank, for as long as they play.</summary>
+    public static void DrawPlayerLabel(SpriteBatch spriteBatch, PlayerTank tank, float scale) {
+        var color = PlayerID.PlayerTankColors[tank.PlayerId];
+        var position = MatrixUtils.ConvertWorldToScreen(Vector3.Zero, tank.DrawParams.World, tank.DrawParams.View, tank.DrawParams.Proj)
+            - new Vector2(0, 58f).ToResolution();
+        DrawUtils.DrawStringWithBorder(spriteBatch, FontGlobals.RebirthFontLarge, $"P{tank.PlayerId + 1}", position,
+            color, GetReadableBorder(color), new Vector2(scale).ToResolution(), 0f, Anchor.Center);
+    }
+
+    /// <summary>White around dark colors, black around light ones.</summary>
+    public static Color GetReadableBorder(Color color)
+        => color.R * 0.299f + color.G * 0.587f + color.B * 0.114f < 110f ? Color.White : Color.Black;
+
     // helpers
+    static void Fill(Vector2 position, Vector2 size, Color color)
+        => TankGame.SpriteRenderer.Draw(TextureGlobals.Pixels[Color.White], position.ToResolution(), null, color, 0f, Vector2.Zero, size.ToResolution(), default, 0f);
+
     static void DrawScore(Color color, int score, float y, bool flipSide = false, float scale = 1f, float pertrusion = 90) {
         color = ColorUtils.ChangeColorBrightness(color, 0.25f);
         var brighterColor = ColorUtils.ChangeColorBrightness(color, 0.5f);

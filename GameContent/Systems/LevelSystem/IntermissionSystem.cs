@@ -472,18 +472,19 @@ public static class IntermissionSystem {
                 Vector2.One,
                 lifeText,
                 lerpedColor,
-                // hacky or not?
-                PlayerID.PlayerTankColors[i],
+                // hacky or not? the border of the white player would be as white as the text
+                i == PlayerID.White ? Color.DimGray : PlayerID.PlayerTankColors[i],
                 Vector2.One.ToResolution() * playerScale * (ShouldDrawBanner ? Vector2.One : BonusLifeAnimator.CurrentScale.Flatten()),
                 1f,
                 Anchor.Center, shadowDistScale: 1.5f, shadowAlpha: 0.5f, borderThickness: 1f);
 
-            DrawUtils.DrawStringWithShadow(spriteBatch, FontGlobals.RebirthFontLarge,
+            DrawUtils.DrawStringWithBorderAndShadow(spriteBatch, FontGlobals.RebirthFontLarge,
                 pos - new Vector2(0, 75).ToResolution() * playerScale,
                 Vector2.One,
                 name,
                 PlayerID.PlayerTankColors[i],
-                new Vector2(0.3f).ToResolution(),
+                GameSceneUI.GetReadableBorder(PlayerID.PlayerTankColors[i]),
+                new Vector2(crowded ? 0.4f : 0.3f).ToResolution(),
                 1f,
                 Anchor.Center, shadowDistScale: 1.5f, shadowAlpha: 0.5f);
             DrawUtils.DrawTextureWithShadow(spriteBatch, tnk2d, pos - new Vector2(tankDistance, 0).ToResolution() * playerScale, Vector2.One,

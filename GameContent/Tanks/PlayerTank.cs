@@ -718,7 +718,7 @@ public class PlayerTank : Tank {
 
         // draw every player's bullet count, even in MP
         var goodToDraw = !MainMenuUI.IsActive && !LevelEditorUI.IsActive;
-        if (goodToDraw) {
+        if (goodToDraw && !GameSceneUI.UsesPlayerPanels) {
             var tex = GameResources.GetGameResource<Texture2D>("Assets/textures/ui/bullet_ui");
             // based off of a normal shell limit of 5.
             var shellCountScale = MathF.Min(1f, 5f / Properties.ShellLimit);
@@ -791,8 +791,13 @@ public class PlayerTank : Tank {
             !MainMenuUI.IsActive && !LevelEditorUI.IsActive && IntermissionHandler.TankFunctionWait > 0
             || MainMenuUI.MenuState == MainMenuUI.UIState.Multiplayer;
 
+        bool needsLabel = goodToDraw && !Client.IsConnected() && NumLocalPlayers > 1 && !(Properties.Invisible && CampaignGlobals.InMission);
+        // the arrows of tanks side by side would hide each other
+        if (needsLabel)
+            GameSceneUI.DrawPlayerLabel(spriteBatch, this, needClarification ? 0.55f : 0.4f);
+
         //  && PlayerId < Server.CurrentClientCount
-        if (needClarification) {
+        else if (needClarification) {
             var playerColor = PlayerID.PlayerTankColors[PlayerType];
             var pos = MatrixUtils.ConvertWorldToScreen(Vector3.Zero, DrawParams.World, DrawParams.View, DrawParams.Proj) - new Vector2(0, 50).ToResolution();
 
