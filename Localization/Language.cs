@@ -24,6 +24,7 @@ public class Language {
         public string Orange { get; set; }
         public string Cyan { get; set; }
         public string Magenta { get; set; }
+        public string White { get; set; }
     }
     public struct GeneralLocales {
         public string Mission { get; set; }
@@ -153,6 +154,10 @@ public class Language {
             public string P2TankFlavor { get; set; }
             public string P3TankFlavor { get; set; }
             public string P4TankFlavor { get; set; }
+            public string P5TankFlavor { get; set; }
+            public string P6TankFlavor { get; set; }
+            public string P7TankFlavor { get; set; }
+            public string P8TankFlavor { get; set; }
         }
         public struct ObstaclePlacement {
             public string WoodFlavor { get; set; }

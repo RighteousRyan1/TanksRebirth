@@ -101,7 +101,7 @@ public class TankGame : Game {
 
     public static RasterizerState _cachedState;
 
-    public static RebirthMouse[] PlayerMice = new RebirthMouse[4];
+    public static RebirthMouse[] PlayerMice = new RebirthMouse[GameHandler.MAX_PLAYERS];
 
     // ### EVENTS ###
 
@@ -302,6 +302,7 @@ public class TankGame : Game {
     // unrelated, but check if UpdateMainClientMouse is working as intended
     void InputUtils_OnGamePadDisconnected(int player) {
         var plrReal = player + 1;
+        if (plrReal >= PlayerMice.Length) return;
         ClientLog.Write($"Gamepad disconnected from player {plrReal}.", RebirthLogLevel.Info);
         PlayerMice[plrReal] = null;
 
@@ -313,6 +314,7 @@ public class TankGame : Game {
         //var numGps = InputUtils.NumGamepadsConnected;
 
         var plrReal = player + 1;
+        if (plrReal >= PlayerMice.Length) return;
         ClientLog.Write($"Gamepad connected, controlling player {player}.", RebirthLogLevel.Info);
         PlayerMice[plrReal] = new RebirthMouse(PlayerID.PlayerTankColors[plrReal], PlayerID.PlayerTankColorsBright[plrReal], plrReal) {
             Position = MouseUtils.MousePosition + Vector2.UnitX * 100 * plrReal

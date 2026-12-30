@@ -15,7 +15,8 @@
     "Purple": "Fioletowi",
     "Orange": "Pomarańczowi",
     "Cyan": "Błękitni",
-    "Magenta": "Karmazynowi"
+    "Magenta": "Karmazynowi",
+    "White": "Biały"
   },
   "General": {
     "Mission": "Misja",
@@ -137,7 +138,11 @@
       "P1TankFlavor": "Niebieski czołg gracza (P1)",
       "P2TankFlavor": "Czerwony czołg gracza (P2)",
       "P3TankFlavor": "Zielony czołg gracza (P3)",
-      "P4TankFlavor": "Żółty czołg gracza (P4)"
+      "P4TankFlavor": "Żółty czołg gracza (P4)",
+      "P5TankFlavor": "Pomarańczowy czołg gracza (P5)",
+      "P6TankFlavor": "Turkusowy czołg gracza (P6)",
+      "P7TankFlavor": "Purpurowy czołg gracza (P7)",
+      "P8TankFlavor": "Biały czołg gracza (P8)"
     },
     "ObstaclePlace": {
       "WoodFlavor": "Niezniszczalna przeszkoda.",

@@ -15,7 +15,8 @@
     "Purple": "Lila",
     "Orange": "Orange",
     "Cyan": "Cyan",
-    "Magenta": "Magenta"
+    "Magenta": "Magenta",
+    "White": "Vit"
   },
   "General": {
     "Mission": "Uppdrag",
@@ -137,7 +138,11 @@
       "P1TankFlavor": "Den blå spelartanken (P1)",
       "P2TankFlavor": "Den röda spelartanken (P2)",
       "P3TankFlavor": "Den gröna spelartanken (P3)",
-      "P4TankFlavor": "Den gula spelartanken (P4)"
+      "P4TankFlavor": "Den gula spelartanken (P4)",
+      "P5TankFlavor": "Den orangea spelartanken (P5)",
+      "P6TankFlavor": "Den turkosa spelartanken (P6)",
+      "P7TankFlavor": "Den magentafärgade spelartanken (P7)",
+      "P8TankFlavor": "Den vita spelartanken (P8)"
     },
     "ObstaclePlace": {
       "WoodFlavor": "Ett oförstörbart hinder.",

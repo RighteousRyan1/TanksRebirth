@@ -15,7 +15,8 @@
     "Purple": "Lila",
     "Orange": "Orange",
     "Cyan": "Türkis",
-    "Magenta": "Magenta"
+    "Magenta": "Magenta",
+    "White": "Weiß"
   },
   "General": {
     "Mission": "Mission",
@@ -137,7 +138,11 @@
       "P1TankFlavor": "Der blaue Spieler-Panzer (P1)",
       "P2TankFlavor": "Der rote Spiele-Panzer (P2)",
       "P3TankFlavor": "Der grüne Spieler-Panzer (P3)",
-      "P4TankFlavor": "Der gelbe Spieler-Panzer (P4)"
+      "P4TankFlavor": "Der gelbe Spieler-Panzer (P4)",
+      "P5TankFlavor": "Der orange Spieler-Panzer (P5)",
+      "P6TankFlavor": "Der türkise Spieler-Panzer (P6)",
+      "P7TankFlavor": "Der magentafarbene Spieler-Panzer (P7)",
+      "P8TankFlavor": "Der weiße Spieler-Panzer (P8)"
     },
     "ObstaclePlace": {
       "WoodFlavor": "Ein unzerstörbares Hindernis.",

@@ -26,7 +26,10 @@ public class TankDeathMark {
         Red,
         Green,
         Yellow,
-        White
+        White,
+        Orange,
+        Cyan,
+        Magenta
     }
 
     /// <summary>Resurrects <see cref="StoredTank"/>.</summary>

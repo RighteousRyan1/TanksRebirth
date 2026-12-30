@@ -34,7 +34,7 @@ namespace TanksRebirth.GameContent;
 public class GameHandler {
 
     public const int MAX_AI_TANKS = 60;
-    public const int MAX_PLAYERS = 4;
+    public const int MAX_PLAYERS = 8;
 
     public delegate void PreLightingEndFrame();
     public static event PreLightingEndFrame OnPreLighting;

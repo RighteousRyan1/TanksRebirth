@@ -62,7 +62,7 @@ public class PlayerTank : Tank {
     }
     public static CampaignStats PlayerStatistics;
     public static bool _drawShotPath;
-    public static int[] KillCounts { get; set; } = [0, 0, 0, 0];
+    public static int[] KillCounts { get; set; } = new int[GameHandler.MAX_PLAYERS];
     public int PlayerId { get; } = -1;
     public int PlayerType { get; }
 
@@ -83,7 +83,7 @@ public class PlayerTank : Tank {
     public Vector2 oldPosition;
     #endregion
 
-    public static Vector2[] AimTargets = new Vector2[4];
+    public static Vector2[] AimTargets = new Vector2[GameHandler.MAX_PLAYERS];
 
     // -1 if all are controllers!
     // -2 is only the client tank
@@ -135,7 +135,7 @@ public class PlayerTank : Tank {
     /// <summary>The amount of lives for every existing player. Access a certain player's life count via indexing this array with a PlayerID entry.
     /// <para>Note that lives are always synced on multiplayer.</para>
     /// </summary>
-    public static int[] Lives { get; set; } = new int[Server.MaxClients];
+    public static int[] Lives { get; set; } = new int[GameHandler.MAX_PLAYERS];
 
     /// <summary>In multiplayer, gets the lives of the client that this code is currently being called on.</summary>
     public static int GetMyLives() => Lives[NetPlay.GetMyClientId()];
@@ -226,6 +226,10 @@ public class PlayerTank : Tank {
             PlayerID.Red => Color.Crimson,
             PlayerID.Green => Color.Lime,
             PlayerID.Yellow => Color.Yellow,
+            PlayerID.Orange => Color.Orange,
+            PlayerID.Cyan => Color.Cyan,
+            PlayerID.Magenta => Color.Magenta,
+            PlayerID.White => Color.White,
             _ => throw new Exception($"The player type with number \"{PlayerType}\" is not mapped to a color!"),
         };
 
@@ -533,6 +537,10 @@ public class PlayerTank : Tank {
                 PlayerID.Red => TankDeathMark.CheckColor.Red,
                 PlayerID.Green => TankDeathMark.CheckColor.Green,
                 PlayerID.Yellow => TankDeathMark.CheckColor.Yellow, // TODO: change these colors.
+                PlayerID.Orange => TankDeathMark.CheckColor.Orange,
+                PlayerID.Cyan => TankDeathMark.CheckColor.Cyan,
+                PlayerID.Magenta => TankDeathMark.CheckColor.Magenta,
+                PlayerID.White => TankDeathMark.CheckColor.White,
                 _ => throw new Exception($"Player Death Mark for colour {PlayerType} is not supported."),
             };
             TankDeathMark.Create(this, c);

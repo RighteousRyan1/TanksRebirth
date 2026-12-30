@@ -28,7 +28,7 @@ public class Server {
     public int Port { get; set; }
 
     /// <summary>If some nutcase wants to mod more than 4 player multiplayer into the game, they definitely won't need more than 255 players.</summary>
-    public static byte MaxClients = 4;
+    public static byte MaxClients = GameContent.GameHandler.MAX_PLAYERS;
 
     private static int _randSeed;
     public static int RandSeed {

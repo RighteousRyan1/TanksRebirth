@@ -15,7 +15,8 @@
     "Purple": "Purple",
     "Orange": "Orange",
     "Cyan": "Cyan",
-    "Magenta": "Magenta"
+    "Magenta": "Magenta",
+    "White": "White"
   },
   "General": {
     "Mission": "Mission",
@@ -137,7 +138,11 @@
       "P1TankFlavor": "The blue player tank (P1)",
       "P2TankFlavor": "The red player tank (P2)",
       "P3TankFlavor": "The green player tank (P3)",
-      "P4TankFlavor": "The yellow player tank (P4)"
+      "P4TankFlavor": "The yellow player tank (P4)",
+      "P5TankFlavor": "The orange player tank (P5)",
+      "P6TankFlavor": "The cyan player tank (P6)",
+      "P7TankFlavor": "The magenta player tank (P7)",
+      "P8TankFlavor": "The white player tank (P8)"
     },
     "ObstaclePlace": {
       "WoodFlavor": "An indestructible obstacle.",

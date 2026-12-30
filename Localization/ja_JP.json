@@ -15,7 +15,8 @@
     "Purple": "紫",
     "Orange": "オレンジ",
     "Cyan": "シアン",
-    "Magenta": "マゼンタ"
+    "Magenta": "マゼンタ",
+    "White": "白"
   },
   "General": {
     "Mission": "ミッション",
@@ -137,7 +138,11 @@
       "P1TankFlavor": "青のプレイヤー戦車 (P1)",
       "P2TankFlavor": "赤のプレイヤー戦車 (P2)",
       "P3TankFlavor": "緑のプレイヤー戦車 (P3)",
-      "P4TankFlavor": "黄色のプレイヤー戦車 (P4)"
+      "P4TankFlavor": "黄色のプレイヤー戦車 (P4)",
+      "P5TankFlavor": "オレンジ色のプレイヤー戦車 (P5)",
+      "P6TankFlavor": "水色のプレイヤー戦車 (P6)",
+      "P7TankFlavor": "赤紫色のプレイヤー戦車 (P7)",
+      "P8TankFlavor": "白色のプレイヤー戦車 (P8)"
     },
     "ObstaclePlace": {
       "WoodFlavor": "破壊不可能な障害物。",
