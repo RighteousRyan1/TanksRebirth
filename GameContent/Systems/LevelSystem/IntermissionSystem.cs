@@ -445,7 +445,7 @@ public static class IntermissionSystem {
             if (clientConnected)
                 name = Server.ConnectedClients![i].Name;
             else {
-                if (InputUtils.NumConnectedInputs > 1)
+                if (count > 1)
                     name = "P" + (i + 1);
             }
 

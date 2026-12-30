@@ -165,9 +165,7 @@ public static class GameUI {
         };
         KeyboardPlayerButton.SetDimensions(() => new Vector2(WindowUtils.WindowWidth - 300.ToResolutionX(), 10.ToResolutionY()), () => new Vector2(250, 50).ToResolution());
         KeyboardPlayerButton.OnLeftClick = (ui) => {
-            PlayerTank.KbPlayer++;
-            if (PlayerTank.KbPlayer > InputUtils.NumGamepadsConnected)
-                PlayerTank.KbPlayer = -1;
+            LocalPlayers.SetKeyboardPlayer(PlayerTank.KbPlayer + 1 >= PlayerTank.NumLocalPlayers ? LocalPlayers.NO_KEYBOARD : PlayerTank.KbPlayer + 1);
 
             KeyboardPlayerButton.Text = $"{TankGame.GameLanguage.Settings.KeyboardPlayer}: {PlayerID.GetLocalizedPlayerColorName(PlayerTank.KbPlayer)}";
         };

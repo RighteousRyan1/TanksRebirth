@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
+using TanksRebirth.Internals.Common;
 
 namespace TanksRebirth;
 
@@ -57,6 +58,8 @@ public static partial class GameLauncher {
             File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "crash.txt"), e.ExceptionObject.ToString());
 
         Console.WriteLine("args: " + string.Join(", ", args));
+
+        GamepadSimulator.ParseArguments(args);
 
         if (AutoLaunch)
             LaunchGame();

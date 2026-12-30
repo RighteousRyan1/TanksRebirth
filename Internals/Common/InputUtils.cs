@@ -92,6 +92,8 @@ public static class InputUtils {
         public GamePadState Current;
         /// <summary>The capabilties of this controller.</summary>
         public GamePadCapabilities Capabilities;
+        /// <summary>The model of this controller. Identical models share it.</summary>
+        public string? Identifier;
     }
 
     public struct KBMSnapshot {
@@ -104,12 +106,12 @@ public static class InputUtils {
 
     public delegate void OnGamePadConnect(int player);
     public delegate void OnGamePadDisconnect(int player);
-    /// <summary>0 = player 1, 3 = player 4</summary>
+    /// <summary>Called with the index of the gamepad, which is not the player. See <see cref="LocalPlayers"/>.</summary>
     public static event OnGamePadConnect? OnGamePadConnected;
-    /// <summary>0 = player 1, 3 = player 4</summary>
+    /// <summary>Called with the index of the gamepad, which is not the player. See <see cref="LocalPlayers"/>.</summary>
     public static event OnGamePadDisconnect? OnGamePadDisconnected;
 
-    public const int MAX_GAMEPADS = 4;
+    public const int MAX_GAMEPADS = 16;
     public static GamePadSnapshot[] GamePads { get; } = new GamePadSnapshot[MAX_GAMEPADS];
     public static KBMSnapshot KeyboardMouse = new();
 
@@ -126,12 +128,18 @@ public static class InputUtils {
         KeyboardMouse.CurrentMouse = Mouse.GetState();
     }
     public static void PollGamepad() {
+        GamepadSimulator.Update();
+
         for (int i = 0; i < MAX_GAMEPADS; i++) {
+            bool wasConnected = GamePads[i].Current.IsConnected;
             GamePads[i].Previous = GamePads[i].Current;
+            GamePads[i].Current = GamepadSimulator.Enabled ? GamepadSimulator.GetState(i) : GamePad.GetState(i);
 
-            GamePads[i].Capabilities = GamePad.GetCapabilities(i);
-
-            GamePads[i].Current = GamePad.GetState(i);
+            // these never change while the gamepad stays plugged in
+            if (GamePads[i].Current.IsConnected && !wasConnected) {
+                GamePads[i].Capabilities = GamePad.GetCapabilities(i);
+                GamePads[i].Identifier = GamepadSimulator.Enabled ? GamepadSimulator.GetIdentifier(i) : GamePads[i].Capabilities.Identifier;
+            }
         }
     }
 
@@ -197,8 +205,9 @@ public static class InputUtils {
     /// <summary>
     /// Returns true if the user has used the gamepad this frame (i.e: pressed buttons, moved stick, pulled trigger)
     /// </summary>
-    public static bool IsGamepadBeingUsed(int player) {
-        var state = GamePad.GetState(player);
+    /// <param name="index">The index of the gamepad, not the player.</param>
+    public static bool IsGamepadBeingUsed(int index) {
+        var state = GamePads[index].Current;
 
         if (!state.IsConnected)
             return false;
@@ -301,8 +310,14 @@ public static class InputUtils {
 
         return _mouseBuffer.AsSpan(0, count);
     }
-    public static bool ButtonJustPressed(int player, Buttons button)
-        => GamePads[player].Current.IsButtonDown(button) && GamePads[player].Previous.IsButtonUp(button);
+    public static bool ButtonJustPressed(int index, Buttons button)
+        => GamePads[index].Current.IsButtonDown(button) && GamePads[index].Previous.IsButtonUp(button);
+    /// <summary>Whether a button (not a stick, trigger or D-Pad) of the gamepad went down this frame.</summary>
+    public static bool AnyButtonJustPressed(int index) {
+        foreach (var button in GetPressedButtons(GamePads[index].Current.Buttons))
+            if (GamePads[index].Previous.IsButtonUp(button)) return true;
+        return false;
+    }
     public static int DeltaScrollWheel => KeyboardMouse.CurrentMouse.ScrollWheelValue / 120;
     public static int OldDeltaScrollWheel => KeyboardMouse.PreviousMouse.ScrollWheelValue / 120;
     public static int GetScrollWheelChange() => DeltaScrollWheel == OldDeltaScrollWheel ? 0 : DeltaScrollWheel - OldDeltaScrollWheel;

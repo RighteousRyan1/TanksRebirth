@@ -301,6 +301,12 @@ public class Language {
         public string ResetBindingsDesc { get; set; }
         public string KeyboardPlayerLocked { get; set; }
         public string KeyboardPlayerDesc { get; set; }
+        public string ResetGamepads { get; set; }
+        public string ResetGamepadsDesc { get; set; }
+        public string GamepadJoin { get; set; }
+        public string GamepadUnplugged { get; set; }
+        public string InputKeyboard { get; set; }
+        public string InputGamepad { get; set; }
         public string Shoot { get; set; }
         public string PauseBack { get; set; }
         public string Unbindable { get; set; }

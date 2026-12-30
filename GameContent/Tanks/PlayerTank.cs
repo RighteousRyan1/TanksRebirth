@@ -44,7 +44,7 @@ public ref struct PlayerBinds {
     public Keybind ToggleShootPath;
 }
 public class PlayerTank : Tank {
-    public static int NumLocalPlayers => KbPlayer == -1 ? InputUtils.NumGamepadsConnected : InputUtils.NumConnectedInputs;
+    public static int NumLocalPlayers => KbPlayer == LocalPlayers.ONLINE ? InputUtils.NumConnectedInputs : LocalPlayers.Count;
     #region The Rest
 
     // "My" denotes that it's for the client's tank team/tank type
@@ -92,7 +92,10 @@ public class PlayerTank : Tank {
     /// <br></br>
     /// -1 if all players are/should be controllers. -2 if in an online context.
     /// </summary>
-    public static int KbPlayer = PlayerID.Blue;
+    public static int KbPlayer {
+        get => LocalPlayers.KeyboardPlayer;
+        set => LocalPlayers.KeyboardPlayer = value;
+    }
 
     /// <summary>
     /// True if this player is the one controlled by keyboard+mouse.
@@ -100,24 +103,9 @@ public class PlayerTank : Tank {
     public bool UsesKeyboard => PlayerId == KbPlayer;
 
     /// <summary>
-    /// Returns the gamepad index for this player, or -1 if this player uses keyboard/mouse.
-    /// The mapping "packs" gamepads so that when one player is KBM, the controllers shift down.
+    /// Returns the gamepad index for this player, or -1 if this player uses keyboard/mouse or their gamepad is unplugged.
     /// </summary>
-    public int GamepadIndex {
-        get {
-            if (KbPlayer == -1)
-                return PlayerId; // everyone is controller: 0->0, 1->1...
-
-            if (PlayerId == KbPlayer)
-                return -1; // THIS player is keyboard+mouse, no gamepad index.
-
-            if (PlayerId < KbPlayer)
-                return PlayerId; // before the KBM slot, indices are unchanged.
-
-            // after the KBM slot, shift left by one
-            return PlayerId - 1;
-        }
-    }
+    public int GamepadIndex => KbPlayer == LocalPlayers.ONLINE ? PlayerId - 1 : LocalPlayers.GetGamepad(PlayerId);
 
     /// <summary>The input method of this player.</summary>
     public PlayerInput InputMethod = PlayerInput.KBM;
@@ -208,11 +196,8 @@ public class PlayerTank : Tank {
         properties.Deceleration = 0.6f;
         properties.TurningSpeed = 0.1f;
 
-        int padIndex = GamepadIndex;
-        bool hasGamepad =
-            padIndex >= 0 &&
-            padIndex < InputUtils.GamePads.Length &&
-            InputUtils.GamePads[padIndex].Current.IsConnected;
+        // even if it's unplugged right now: it will come back
+        bool hasGamepad = LocalPlayers.UsesGamepad(PlayerId);
 
         // just like the original
         properties.MaximalTurn = hasGamepad ? TankProperties.MAX_TURN_DPAD_RADS : TankProperties.MAX_TURN_JOYP_RADS;
@@ -283,7 +268,8 @@ public class PlayerTank : Tank {
             return;
         }
 
-        if (!TankGame.MouseUIHover) {
+        // the mouse being over some UI only matters to whoever holds the mouse
+        if (!TankGame.MouseUIHover || LocalPlayers.UsesGamepad(PlayerId)) {
             if (NetPlay.IsClientMatched(PlayerId)) {
                 if (!Properties.Stationary && CurShootStun <= 0 && CurMineStun <= 0) {
                     switch (InputMethod) {
@@ -323,12 +309,7 @@ public class PlayerTank : Tank {
 
         if (UsesKeyboard) {
             AimTargets[PlayerId] = MouseUtils.MousePosition;
-            var numMice = InputUtils.NumConnectedInputs;
-
-            // ensures the mouse is not used if invalid
-            if (numMice - 1 > KbPlayer) {
-                TankGame.PlayerMice[PlayerId].Position = MouseUtils.MousePosition;
-            }
+            TankGame.PlayerMice[PlayerId].Position = MouseUtils.MousePosition;
         }
 
         // TODO: somehow i broke something here. why
