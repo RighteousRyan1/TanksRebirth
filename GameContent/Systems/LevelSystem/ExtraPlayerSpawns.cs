@@ -14,9 +14,15 @@ namespace TanksRebirth.GameContent.Systems.LevelSystem;
 /// </summary>
 public static class ExtraPlayerSpawns {
     // everything below is in cells
-    const float CLOSER_TO_ENEMY_COST = 4f;
+    const float CLOSER_TO_ENEMY_COST = 8f;
     const float SEEN_BY_ENEMY_COST = 3f;
     const float CROWDED_COST = 2f;
+    // a tidy start is worth a few steps, but not a dangerous one
+    const float SYMMETRY_BONUS = 5f;
+    const float DIAGONAL_COST = 2f;
+    const float UNALIGNED_COST = 8f;
+    const float SCATTERED_COST = 16f;
+    const int MAX_OFFSET = 4;
 
     /// <summary>What a tank can cross to reach a spawn, from the best case to the last resort.</summary>
     enum Crossing {
@@ -28,7 +34,7 @@ public static class ExtraPlayerSpawns {
     static readonly Point[] _directions = [new(1, 0), new(-1, 0), new(0, 1), new(0, -1)];
 
     /// <summary>The spawns of the players below <paramref name="playerCount"/> that <paramref name="mission"/> forgot.
-    /// Empty if the mission has no player at all.</summary>
+    /// They repeat the formation of the original players next to it whenever the board allows it. Empty if the mission has no player at all.</summary>
     public static List<TankTemplate> Find(Mission mission, int playerCount) {
         var spawns = new List<TankTemplate>();
         var players = mission.Tanks.Where(t => t.IsPlayer).ToArray();
@@ -38,56 +44,153 @@ public static class ExtraPlayerSpawns {
         if (missing.Length == 0) return spawns;
 
         int team = MainTeam(players);
-        var allies = players.Where(p => p.Team == team).ToArray();
-
-        var grid = MapGrid.Current;
-        var enemies = mission.Tanks
-            .Where(t => !t.IsPlayer && (t.Team == TeamID.NoTeam || t.Team != team))
-            .Select(t => t.Position).ToArray();
-
-        var blocks = new Dictionary<Point, int>();
-        foreach (var block in mission.Blocks) blocks[block.Position] = block.Type;
-
-        var taken = mission.Tanks.Select(t => t.Position).Concat(blocks.Keys).ToHashSet();
-        // the original players set the standard for how close to an enemy one can start
-        float fairDistance = allies.Min(a => DistanceToNearest(a.Position, enemies));
+        var allies = players.Where(p => CorrectTeam(mission, p) == team).OrderBy(p => p.PlayerType).ToList();
+        var board = new Board(mission, team, allies);
 
         foreach (var crossing in Enum.GetValues<Crossing>()) {
-            var steps = Explore(grid, allies, blocks, crossing);
+            board.Explore(crossing);
 
             while (spawns.Count < missing.Length) {
-                var others = players.Concat(spawns).Select(t => t.Position).ToArray();
-                Point? best = null;
-                float bestCost = float.MaxValue;
-
-                foreach (var (position, (distance, _)) in steps) {
-                    if (taken.Contains(position)) continue;
-
-                    float cost = distance
-                        + CLOSER_TO_ENEMY_COST * MathF.Max(0f, fairDistance - DistanceToNearest(position, enemies));
-                    if (enemies.Any(e => CanSee(e, position, blocks))) cost += SEEN_BY_ENEMY_COST;
-                    if (DistanceToNearest(position, others) < 2f) cost += CROWDED_COST;
-
-                    if (cost < bestCost) {
-                        bestCost = cost;
-                        best = position;
-                    }
+                // with fewer than 4 original players, the formation doubles until everyone is there
+                var formation = allies.Take(missing.Length - spawns.Count).ToArray();
+                var cells = board.FindFormation(formation.Select(a => a.Position).ToArray());
+                if (cells is null) {
+                    if (board.FindCell([]) is not { } cell) break;
+                    cells = [cell];
                 }
-                if (best is not { } cell) break;
 
-                var ally = allies[steps[cell].Ally];
-                taken.Add(cell);
-                spawns.Add(new TankTemplate {
-                    IsPlayer = true,
-                    PlayerType = missing[spawns.Count],
-                    Position = cell,
-                    Rotation = ally.Rotation,
-                    Team = team,
-                });
+                for (int i = 0; i < cells.Length; i++) {
+                    var spawn = new TankTemplate {
+                        IsPlayer = true,
+                        PlayerType = missing[spawns.Count],
+                        Position = cells[i],
+                        Rotation = formation[i].Rotation,
+                        Team = team,
+                    };
+                    spawns.Add(spawn);
+                    allies.Add(spawn);
+                    board.Take(cells[i]);
+                }
             }
             if (spawns.Count == missing.Length) break;
         }
         return spawns;
+    }
+
+    /// <summary>What matters on the board of a mission to place players on it.</summary>
+    sealed class Board {
+        readonly Dictionary<Point, int> _blocks = [];
+        readonly HashSet<Point> _taken;
+        readonly List<Point> _players;
+        readonly Point[] _allies;
+        readonly Point[] _enemies;
+        readonly float _fairDistance;
+        // what one more tank costs on each cell that can be reached, whoever its neighbors are
+        readonly Dictionary<Point, float> _costs = [];
+
+        public Board(Mission mission, int team, List<TankTemplate> allies) {
+            foreach (var block in mission.Blocks) _blocks[block.Position] = block.Type;
+            _taken = mission.Tanks.Select(t => t.Position).Concat(_blocks.Keys).ToHashSet();
+            _players = mission.Tanks.Where(t => t.IsPlayer).Select(t => t.Position).ToList();
+            _allies = allies.Select(a => a.Position).ToArray();
+            _enemies = mission.Tanks
+                .Where(t => !t.IsPlayer && (t.Team == TeamID.NoTeam || t.Team != team))
+                .Select(t => t.Position).ToArray();
+            // the original players set the standard for how close to an enemy one can start
+            _fairDistance = _allies.Min(a => DistanceToNearest(a, _enemies));
+        }
+
+        public void Take(Point cell) {
+            _taken.Add(cell);
+            _players.Add(cell);
+        }
+
+        public void Explore(Crossing crossing) {
+            _costs.Clear();
+            foreach (var (cell, distance) in ExtraPlayerSpawns.Explore(MapGrid.Current, _allies, _blocks, crossing)) {
+                float cost = distance + CLOSER_TO_ENEMY_COST * MathF.Max(0f, _fairDistance - DistanceToNearest(cell, _enemies));
+                if (_enemies.Any(e => CanSee(e, cell, _blocks))) cost += SEEN_BY_ENEMY_COST;
+                _costs[cell] = cost;
+            }
+        }
+
+        bool IsFree(Point cell) => _costs.ContainsKey(cell) && !_taken.Contains(cell);
+
+        float CostOf(Point cell, IEnumerable<Point> others)
+            => _costs[cell] + (DistanceToNearest(cell, _players.Concat(others).ToArray()) < 2f ? CROWDED_COST : 0f);
+
+        /// <summary>The best cell on its own, <paramref name="reserved"/> being the ones about to be taken.</summary>
+        public Point? FindCell(List<Point> reserved) {
+            Point? best = null;
+            float bestCost = float.MaxValue;
+            foreach (var cell in _costs.Keys) {
+                if (!IsFree(cell) || reserved.Contains(cell)) continue;
+                float cost = CostOf(cell, reserved);
+                if (cost >= bestCost) continue;
+                bestCost = cost;
+                best = cell;
+            }
+            return best;
+        }
+
+        /// <summary>One cell per player of <paramref name="formation"/>, as tidy as possible. Null if there isn't enough room.</summary>
+        public Point[]? FindFormation(Point[] formation) {
+            Point[]? best = null;
+            float bestCost = float.MaxValue;
+
+            void Consider(Point[]? cells, float extraCost) {
+                if (cells is null || cells.Distinct().Count() != cells.Length || !cells.All(IsFree)) return;
+                var all = _players.Concat(cells).ToArray();
+                float cost = extraCost + cells.Sum(c => CostOf(c, []));
+                if (IsSymmetric(all, true)) cost -= SYMMETRY_BONUS;
+                if (IsSymmetric(all, false)) cost -= SYMMETRY_BONUS;
+                if (cost >= bestCost) return;
+                bestCost = cost;
+                best = cells;
+            }
+
+            // twice the middle, to stay with integers
+            var middle = new Point(formation.Min(p => p.X) + formation.Max(p => p.X), formation.Min(p => p.Y) + formation.Max(p => p.Y));
+
+            for (int x = -MAX_OFFSET; x <= MAX_OFFSET; x++)
+                for (int y = -MAX_OFFSET; y <= MAX_OFFSET; y++) {
+                    if (x == 0 && y == 0) continue;
+                    // the same formation beside, or each half going its own way
+                    foreach (var (mirrorX, mirrorY) in new[] { (false, false), (true, false), (false, true), (true, true) }) {
+                        if (mirrorX && x == 0 || mirrorY && y == 0) continue;
+                        Consider(formation.Select(p => new Point(
+                            p.X + (mirrorX ? x * Math.Sign(p.X * 2 - middle.X) : x),
+                            p.Y + (mirrorY ? y * Math.Sign(p.Y * 2 - middle.Y) : y))).ToArray(),
+                            x != 0 && y != 0 ? DIAGONAL_COST * formation.Length : 0f);
+                    }
+                }
+
+            for (int length = 1; length <= MAX_OFFSET; length++)
+                Consider(FindBesideEach(formation, length), UNALIGNED_COST);
+
+            var scattered = new List<Point>();
+            while (scattered.Count < formation.Length && FindCell(scattered) is { } cell) scattered.Add(cell);
+            if (scattered.Count == formation.Length) Consider([.. scattered], SCATTERED_COST);
+            return best;
+        }
+
+        /// <summary>Everyone in line with a player of <paramref name="formation"/>, at the same distance but not in the same direction.</summary>
+        Point[]? FindBesideEach(Point[] formation, int length) {
+            var cells = new List<Point>();
+            foreach (var player in formation) {
+                var options = _directions.Select(d => new Point(player.X + d.X * length, player.Y + d.Y * length))
+                    .Where(c => IsFree(c) && !cells.Contains(c)).ToArray();
+                if (options.Length == 0) return null;
+                cells.Add(options.MinBy(c => CostOf(c, cells)));
+            }
+            return [.. cells];
+        }
+    }
+
+    /// <summary>Whether the left mirrors the right (<paramref name="horizontally"/>), or the top mirrors the bottom.</summary>
+    static bool IsSymmetric(Point[] cells, bool horizontally) {
+        int sum = horizontally ? cells.Min(c => c.X) + cells.Max(c => c.X) : cells.Min(c => c.Y) + cells.Max(c => c.Y);
+        return cells.All(c => cells.Contains(horizontally ? new Point(sum - c.X, c.Y) : new Point(c.X, sum - c.Y)));
     }
 
     /// <summary>The team of <paramref name="player"/>, unless the mission put them alone with the enemies: then it's the team of the other players.
@@ -100,19 +203,18 @@ public static class ExtraPlayerSpawns {
 
     static int MainTeam(IEnumerable<TankTemplate> players) => players.GroupBy(p => p.Team).MaxBy(g => g.Count())!.Key;
 
-    /// <summary>Every cell a tank can drive to from the <paramref name="allies"/>, with the distance and the index of the closest ally.</summary>
-    static Dictionary<Point, (int Distance, int Ally)> Explore(MapGrid grid, TankTemplate[] allies, Dictionary<Point, int> blocks, Crossing crossing) {
-        var steps = new Dictionary<Point, (int Distance, int Ally)>();
+    /// <summary>Every cell a tank can drive to from the <paramref name="allies"/>, with the distance to the closest one.</summary>
+    static Dictionary<Point, int> Explore(MapGrid grid, Point[] allies, Dictionary<Point, int> blocks, Crossing crossing) {
+        var steps = new Dictionary<Point, int>();
         var queue = new Queue<Point>();
-        for (int i = 0; i < allies.Length; i++)
-            if (steps.TryAdd(allies[i].Position, (0, i))) queue.Enqueue(allies[i].Position);
+        foreach (var ally in allies)
+            if (steps.TryAdd(ally, 0)) queue.Enqueue(ally);
 
         while (queue.TryDequeue(out var from)) {
-            var (distance, ally) = steps[from];
             foreach (var direction in _directions) {
                 var to = from + direction;
                 if (!grid.InBounds(to.X, to.Y) || !CanCross(to, blocks, crossing)) continue;
-                if (steps.TryAdd(to, (distance + 1, ally))) queue.Enqueue(to);
+                if (steps.TryAdd(to, steps[from] + 1)) queue.Enqueue(to);
             }
         }
         return steps;

@@ -86,7 +86,7 @@ public static class GameSceneUI {
     }
 
     // in virtual coordinates (1920x1080). the frame around the board leaves about 180 on each side
-    const float PANEL_W = 166f, PANEL_H = 112f, PANEL_SPACING = 134f, PANEL_TOP = 280f, PANEL_MARGIN = 8f;
+    const float PANEL_W = 166f, PANEL_H = 112f, PANEL_SPACING = 160f, PANEL_TOP = 236f, PANEL_MARGIN = 8f;
 
     /// <summary>One panel per player, on the sides of the board: P1 to P4 on the left, P5 to P8 on the right.</summary>
     static void DrawPlayerPanels() {
@@ -99,27 +99,28 @@ public static class GameSceneUI {
             var topLeft = new Vector2(isRight ? 1920f - PANEL_MARGIN - PANEL_W : PANEL_MARGIN, PANEL_TOP + i % 4 * PANEL_SPACING);
             var tank = GameHandler.AllPlayerTanks[i];
             bool isAlive = tank is { IsDestroyed: false };
-            float alpha = isAlive ? 1f : 0.4f;
             var color = PlayerID.PlayerTankColors[i];
 
-            Fill(topLeft, new Vector2(PANEL_W, PANEL_H), Color.Black * (isAlive ? 0.65f : 0.4f));
-            Fill(topLeft + new Vector2(isRight ? PANEL_W - 8f : 0f, 0f), new Vector2(8f, PANEL_H), color * alpha);
+            Fill(topLeft + new Vector2(isRight ? PANEL_W - 8f : 0f, 0f), new Vector2(8f, PANEL_H), color);
 
             float left = topLeft.X + (isRight ? 10f : 18f);
             const float CONTENT_W = PANEL_W - 28f;
             DrawUtils.DrawStringWithBorder(spriteBatch, font, $"P{i + 1}", new Vector2(left, topLeft.Y + 36f).ToResolution(),
-                color * alpha, GetReadableBorder(color) * alpha, new Vector2(0.45f).ToResolution(), 0f, Anchor.LeftCenter);
+                color, GetReadableBorder(color), new Vector2(0.45f).ToResolution(), 0f, Anchor.LeftCenter, 1.5f);
             DrawUtils.DrawStringWithBorder(spriteBatch, font, PlayerTank.KillCounts[i].ToString(), new Vector2(left + CONTENT_W, topLeft.Y + 36f).ToResolution(),
-                Color.White * alpha, Color.Black * alpha, new Vector2(PlayerTank.KillCounts[i] < 100 ? 0.6f : 0.45f).ToResolution(), 0f, Anchor.RightCenter);
+                Color.White, Color.Black, new Vector2(PlayerTank.KillCounts[i] < 100 ? 0.6f : 0.45f).ToResolution(), 0f, Anchor.RightCenter, 1.5f);
 
-            if (!isAlive) continue;
+            if (!isAlive) {
+                var nameSize = font.MeasureString($"P{i + 1}") * 0.45f;
+                DrawCross(new Vector2(left + nameSize.X / 2f, topLeft.Y + 36f), new Vector2(nameSize.X + 20f, 46f));
+                continue;
+            }
             int limit = tank!.Properties.ShellLimit;
             float slot = CONTENT_W / Math.Max(limit, 5);
             float scale = slot * 0.85f / shell.Width;
             for (int s = 0; s < limit; s++)
-                spriteBatch.Draw(shell, new Vector2(left + slot * (s + 0.5f), topLeft.Y + 86f).ToResolution(), null,
-                    s < limit - tank.OwnedShellCount ? PlayerID.PlayerTankColorsBright[i] : Color.DimGray * 0.6f,
-                    0f, shell.Size() / 2, new Vector2(scale).ToResolution(), default, 0f);
+                DrawUtils.DrawTextureWithBorder(spriteBatch, shell, new Vector2(left + slot * (s + 0.5f), topLeft.Y + 86f).ToResolution(),
+                    s < limit - tank.OwnedShellCount ? PlayerID.PlayerTankColorsBright[i] : Color.DimGray, Color.Black, new Vector2(scale).ToResolution(), 0f, Anchor.Center);
         }
     }
 
@@ -137,6 +138,18 @@ public static class GameSceneUI {
         => color.R * 0.299f + color.G * 0.587f + color.B * 0.114f < 110f ? Color.White : Color.Black;
 
     // helpers
+    /// <summary>A red cross, in virtual coordinates. The white edge keeps it visible on the name of the red player.</summary>
+    static void DrawCross(Vector2 center, Vector2 size) {
+        foreach (var (thickness, color) in new[] { (7.5f, Color.White), (4.5f, Color.Red) }) {
+            foreach (int direction in new[] { -1, 1 }) {
+                var diagonal = new Vector2(size.X, size.Y * direction).ToResolution();
+                var pixel = TextureGlobals.Pixels[Color.White];
+                float length = diagonal.Length() + (thickness - 4.5f).ToResolutionY();
+                TankGame.SpriteRenderer.Draw(pixel, center.ToResolution(), null, color, MathF.Atan2(diagonal.Y, diagonal.X),
+                    pixel.Size() / 2, new Vector2(length, thickness.ToResolutionY()) / pixel.Size(), default, 0f);
+            }
+        }
+    }
     static void Fill(Vector2 position, Vector2 size, Color color)
         => TankGame.SpriteRenderer.Draw(TextureGlobals.Pixels[Color.White], position.ToResolution(), null, color, 0f, Vector2.Zero, size.ToResolution(), default, 0f);
 
