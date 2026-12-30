@@ -108,6 +108,9 @@ public class PlayerTank : Tank {
     /// </summary>
     public int GamepadIndex => KbPlayer == LocalPlayers.ONLINE ? PlayerId - 1 : LocalPlayers.GetGamepad(PlayerId);
 
+    /// <summary>Whether this player is holding the right stick. The turret and the cursor only follow it then.</summary>
+    public bool IsAimingWithGamepad { get; private set; }
+
     /// <summary>The input method of this player.</summary>
     public PlayerInput InputMethod = PlayerInput.KBM;
 
@@ -313,6 +316,11 @@ public class PlayerTank : Tank {
             TankGame.PlayerMice[PlayerId].Position = MouseUtils.MousePosition;
         }
 
+        bool isLocalGamepad = KbPlayer != LocalPlayers.ONLINE && LocalPlayers.UsesGamepad(PlayerId);
+        IsAimingWithGamepad = isLocalGamepad && TryAimWithRightStick();
+        // the turret keeps its direction instead of pointing at where the cursor was left on the screen
+        if (isLocalGamepad && !IsAimingWithGamepad && !Modifiers.IsOn(Modifiers.POV)) return;
+
         // TODO: somehow i broke something here. why
         var denyFpsAiming = !Modifiers.IsOn(Modifiers.POV) || LevelEditorUI.IsActive || MainMenuUI.IsActive;
         if (denyFpsAiming) {
@@ -361,6 +369,22 @@ public class PlayerTank : Tank {
         }
         else
             _povMouseAnchor = null;
+    }
+    /// <summary>Moves the cursor of this player around its tank. False if the right stick is at rest, or the gamepad unplugged.</summary>
+    bool TryAimWithRightStick() {
+        int padIndex = GamepadIndex;
+        if (padIndex < 0) return false;
+
+        var rightStick = InputUtils.GamePads[padIndex].Current.ThumbSticks.Right;
+        if (rightStick.Length() <= StickDeadzone) return false;
+
+        var unprojectedPosition = MatrixUtils.ConvertWorldToScreen(
+            new Vector3(0, 11, 0), DrawParams.World, DrawParams.View, DrawParams.Proj);
+
+        TankGame.PlayerMice[PlayerId].Position = new Vector2(
+            (int)(unprojectedPosition.X + rightStick.X * 400),
+            (int)(unprojectedPosition.Y - rightStick.Y * 400));
+        return true;
     }
     public override void Remove(bool nullifyMe) {
         if (nullifyMe) {
@@ -420,7 +444,6 @@ public class PlayerTank : Tank {
         int padIndex = GamepadIndex;
 
         var leftStick = InputUtils.GamePads[padIndex].Current.ThumbSticks.Left;
-        var rightStick = InputUtils.GamePads[padIndex].Current.ThumbSticks.Right;
         var dPad = InputUtils.GamePads[padIndex].Current.DPad;
 
         // inverse y because stick down is positive y (which is up z)
@@ -452,17 +475,9 @@ public class PlayerTank : Tank {
         if (GamePadPlaceMine.JustPressed(GamepadIndex))
             LayMine();
 
-        if (rightStick.Length() > 0) {
-            // ChatSystem.SendMessage(rightStick);
-            var unprojectedPosition = MatrixUtils.ConvertWorldToScreen(
-                new Vector3(0, 11, 0), DrawParams.World, DrawParams.View, DrawParams.Proj);
-
-            var newMousePos = new Vector2(
-                (int)(unprojectedPosition.X + rightStick.X * 400),
-                (int)(unprojectedPosition.Y - rightStick.Y * 400));
-
-            TankGame.PlayerMice[PlayerId].Position = newMousePos;
-        }
+        // local players already aimed, see ProcessPlayerMouse
+        if (KbPlayer == LocalPlayers.ONLINE)
+            TryAimWithRightStick();
     }
     void ControlHandle_KBM() {
         if (PlayerId != KbPlayer && KbPlayer > -2)

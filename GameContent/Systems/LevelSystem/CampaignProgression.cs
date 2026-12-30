@@ -73,6 +73,12 @@ public static class CampaignProgression {
         // i think this would cause issues if players have PvP.
         bool victory = myTank is null || myTank.IsOnSameTeamAs(finalTeam); // myTank.Team != TeamID.NoTeam && myTank.Team == finalTeam;
 
+        // locally, the first player may be out of lives while the others still play
+        if (!Client.IsConnected()) {
+            var players = GameHandler.AllPlayerTanks.Where(t => t is not null).ToArray();
+            victory = players.Length == 0 || players.Any(t => !t.IsDestroyed || t.IsOnSameTeamAs(finalTeam));
+        }
+
         if (nothingAnymore) {
             IntermissionHandler.PrepareIntermission(victory);
         }

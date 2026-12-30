@@ -770,8 +770,8 @@ public class TankGame : Game {
                 elem.IsActive = i < PlayerTank.NumLocalPlayers;
                 // the cursors of the gamepads do nothing in menus
                 bool useless = MouseNeededForUI ? i != Math.Max(PlayerTank.KbPlayer, 0)
-                    // nor do they once their tank is gone
-                    : LocalPlayers.UsesGamepad(i) && GameHandler.AllPlayerTanks[i] is not { IsDestroyed: false };
+                    // nor do they while nobody aims with them
+                    : PlayerTank.KbPlayer != LocalPlayers.ONLINE && LocalPlayers.UsesGamepad(i) && GameHandler.AllPlayerTanks[i] is not { IsDestroyed: false, IsAimingWithGamepad: true };
                 elem.IsHidden = useless || !((!Modifiers.IsOn(Modifiers.POV) || GameUI.Paused || MainMenuUI.IsActive || LevelEditorUI.IsActive) && miceForceDrawOverride);
             }
 

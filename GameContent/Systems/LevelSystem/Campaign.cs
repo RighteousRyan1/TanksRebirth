@@ -146,6 +146,8 @@ public class Campaign {
                     LoadAIControlled(template, chassisRotation);
             }
             else {
+                if (!Client.IsConnected() && !LevelEditorUI.IsActive)
+                    template.Team = ExtraPlayerSpawns.CorrectTeam(mission, template);
                 LoadPlayer(mission, template, chassisRotation, hasSpawnedCompanion);
             }
         }

@@ -71,8 +71,11 @@ public class RebirthMouse {
 
     // drawn within MouseShader
     public void Draw() {
-        if (!IsActive || IsHidden)
+        if (!IsActive || IsHidden) {
+            // otherwise it would draw a line from where it was to where it comes back
+            CursorTrail?.Clear();
             return;
+        }
 
         _mouseShader.Parameters["oGlobalTime"].SetValue((float)TankGame.LastGameTime.TotalGameTime.TotalSeconds);
         // maybe just put this in the setter? idk. might make coloring stupidly annoying

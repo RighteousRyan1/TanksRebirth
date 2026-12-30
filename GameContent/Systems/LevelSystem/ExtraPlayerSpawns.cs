@@ -37,8 +37,7 @@ public static class ExtraPlayerSpawns {
         var missing = Enumerable.Range(0, playerCount).Where(type => !players.Any(p => p.PlayerType == type)).ToArray();
         if (missing.Length == 0) return spawns;
 
-        // mission 21 of the vanilla campaign has its 4th player in the team of the enemies: follow the majority
-        int team = players.GroupBy(p => p.Team).MaxBy(g => g.Count())!.Key;
+        int team = MainTeam(players);
         var allies = players.Where(p => p.Team == team).ToArray();
 
         var grid = MapGrid.Current;
@@ -90,6 +89,16 @@ public static class ExtraPlayerSpawns {
         }
         return spawns;
     }
+
+    /// <summary>The team of <paramref name="player"/>, unless the mission put them alone with the enemies: then it's the team of the other players.
+    /// It happens to the 4th player in mission 21 of the vanilla campaign.</summary>
+    public static int CorrectTeam(Mission mission, TankTemplate player) {
+        int team = MainTeam(mission.Tanks.Where(t => t.IsPlayer));
+        bool isWithEnemies = player.Team != TeamID.NoTeam && player.Team != team && mission.Tanks.Any(t => !t.IsPlayer && t.Team == player.Team);
+        return isWithEnemies ? team : player.Team;
+    }
+
+    static int MainTeam(IEnumerable<TankTemplate> players) => players.GroupBy(p => p.Team).MaxBy(g => g.Count())!.Key;
 
     /// <summary>Every cell a tank can drive to from the <paramref name="allies"/>, with the distance and the index of the closest ally.</summary>
     static Dictionary<Point, (int Distance, int Ally)> Explore(MapGrid grid, TankTemplate[] allies, Dictionary<Point, int> blocks, Crossing crossing) {
