@@ -86,7 +86,7 @@ public static class GameSceneUI {
     }
 
     // in virtual coordinates (1920x1080). the frame around the board leaves about 180 on each side
-    const float PANEL_W = 166f, PANEL_H = 112f, PANEL_SPACING = 160f, PANEL_TOP = 236f, PANEL_MARGIN = 8f;
+    const float PANEL_W = 166f, PANEL_H = 112f, PANEL_SPACING = 205f, PANEL_TOP = 170f, PANEL_MARGIN = 8f;
 
     /// <summary>One panel per player, on the sides of the board: P1 to P4 on the left, P5 to P8 on the right.</summary>
     static void DrawPlayerPanels() {
@@ -112,7 +112,7 @@ public static class GameSceneUI {
 
             if (!isAlive) {
                 var nameSize = font.MeasureString($"P{i + 1}") * 0.45f;
-                DrawCross(new Vector2(left + nameSize.X / 2f, topLeft.Y + 36f), new Vector2(nameSize.X + 20f, 46f));
+                DrawCross(new Vector2(left + nameSize.X / 2f, topLeft.Y + 36f), new Vector2(nameSize.X + 2f, 32f));
                 continue;
             }
             int limit = tank!.Properties.ShellLimit;
@@ -140,11 +140,11 @@ public static class GameSceneUI {
     // helpers
     /// <summary>A red cross, in virtual coordinates. The white edge keeps it visible on the name of the red player.</summary>
     static void DrawCross(Vector2 center, Vector2 size) {
-        foreach (var (thickness, color) in new[] { (7.5f, Color.White), (4.5f, Color.Red) }) {
+        foreach (var (thickness, color) in new[] { (10f, Color.White), (6.5f, Color.Red) }) {
             foreach (int direction in new[] { -1, 1 }) {
                 var diagonal = new Vector2(size.X, size.Y * direction).ToResolution();
                 var pixel = TextureGlobals.Pixels[Color.White];
-                float length = diagonal.Length() + (thickness - 4.5f).ToResolutionY();
+                float length = diagonal.Length() + (thickness - 6.5f).ToResolutionY();
                 TankGame.SpriteRenderer.Draw(pixel, center.ToResolution(), null, color, MathF.Atan2(diagonal.Y, diagonal.X),
                     pixel.Size() / 2, new Vector2(length, thickness.ToResolutionY()) / pixel.Size(), default, 0f);
             }
