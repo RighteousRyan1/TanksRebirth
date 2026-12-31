@@ -162,7 +162,7 @@ public static class ControlsUI {
             CancelRebind();
     }
 
-    static void CancelRebind() {
+    internal static void CancelRebind() {
         if (_rebinding is null)
             return;
         var bind = _rebinding.Bind;

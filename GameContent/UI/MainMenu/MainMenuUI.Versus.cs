@@ -242,7 +242,7 @@ public static partial class MainMenuUI {
     }
 
     /// <summary>A player with the color of their team.</summary>
-    sealed class VersusTeamChip(int player) : UIElement {
+    internal sealed class VersusTeamChip(int player) : UIElement {
         public override void DrawSelf(SpriteBatch spriteBatch) {
             bool isPlaying = player < PlayerTank.NumLocalPlayers;
             var color = PlayerID.PlayerTankColors[Versus.PlayerTeams[player]];

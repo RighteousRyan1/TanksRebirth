@@ -41,6 +41,9 @@ public static class LocalPlayers {
     static long _tick;
     // the keyboard only plays because no gamepad has joined yet
     static bool _keyboardIsFallback;
+    /// <summary>How long the gamepad that drives the menus must hold B to leave, in updates: it already uses B to go back.</summary>
+    const int LEAVE_HOLD = 60;
+    static int _leaveHeldFor;
 
     /// <summary>Fired with the player concerned.</summary>
     public static event Action<LocalPlayerNotice, int>? OnNotice;
@@ -66,6 +69,15 @@ public static class LocalPlayers {
     public static bool IsWaiting(int player) => player >= 0 && player < MAX && _slots[player].IsWaiting;
     /// <summary>The index of the gamepad of this player, or -1 if there is none right now.</summary>
     public static int GetGamepad(int player) => UsesGamepad(player) ? _slots[player].Pad : -1;
+
+    /// <summary>The gamepad that drives the menus: the one of the first player who has one plugged in, or -1.</summary>
+    public static int MenuGamepad {
+        get {
+            foreach (var slot in _slots)
+                if (slot.Taken && slot.Pad >= 0) return slot.Pad;
+            return -1;
+        }
+    }
 
     /// <summary>No gamepad has joined at launch, so the keyboard always starts as the first player.</summary>
     public static void LoadKeyboardPreference(int saved) {
@@ -104,8 +116,10 @@ public static class LocalPlayers {
     /// <summary>Must run once after each gamepad poll.</summary>
     /// <param name="allowJoin">Whether new players can join right now. Unplugged players can always come back.</param>
     /// <param name="inMenu">Whether gamepads can leave, or replace the keyboard when they are the 8th.</param>
-    public static void Update(bool allowJoin, bool inMenu) {
+    /// <param name="inSubMenu">Whether B goes back to the previous menu, for the gamepad that drives them.</param>
+    public static void Update(bool allowJoin, bool inMenu, bool inSubMenu) {
         _tick++;
+        int menuPad = MenuGamepad;
 
         // every disconnection first, so that a gamepad that changes index within a frame finds its player
         for (int i = 0; i < InputUtils.MAX_GAMEPADS; i++) {
@@ -136,9 +150,19 @@ public static class LocalPlayers {
             if (player < 0)
                 HandleFreeGamepad(i, allowJoin, inMenu);
             // GameCube controllers have no Back button
-            else if (inMenu && (InputUtils.ButtonJustPressed(i, Buttons.B) || InputUtils.ButtonJustPressed(i, Buttons.Back)))
+            else if (inMenu && ((i == menuPad ? HoldsToLeave(i, inSubMenu) : InputUtils.ButtonJustPressed(i, Buttons.B)) || InputUtils.ButtonJustPressed(i, Buttons.Back)))
                 Leave(player);
         }
+    }
+
+    static bool HoldsToLeave(int pad, bool inSubMenu) {
+        // the press that came back to the main menu doesn't count
+        if (InputUtils.ButtonJustPressed(pad, Buttons.B)) _leaveHeldFor = inSubMenu ? 0 : 1;
+        else if (inSubMenu || !InputUtils.GamePads[pad].Current.IsButtonDown(Buttons.B)) _leaveHeldFor = 0;
+        else if (_leaveHeldFor > 0) _leaveHeldFor++;
+        if (_leaveHeldFor < LEAVE_HOLD) return false;
+        _leaveHeldFor = 0;
+        return true;
     }
 
     static void HandleFreeGamepad(int pad, bool allowJoin, bool inMenu) {

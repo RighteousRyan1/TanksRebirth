@@ -102,6 +102,15 @@ public partial class MainMenuUI {
         AddModsElement(new ModsInfoBar(), ModsLeftX, ModsInfoY, ModsRightX - ModsLeftX, ModsInfoH);
     }
 
+    /// <summary>The mod above or below <paramref name="card"/>, scrolled into view. Null if there is none.</summary>
+    internal static UIElement? StepModCard(UIElement card, int direction) {
+        if (direction == 0 || _modsList is null || card is not ModEntryCard { Index: var index }) return null;
+        index += direction;
+        if (index < 0 || index >= _modsCards.Count) return null;
+        _modsList.ShowCard(index);
+        return _modsCards[index];
+    }
+
     static void AddModsElement(UIElement element, float x, float y, float width, float height) {
         element.SetDimensions(() => new Vector2(x, y).ToResolution(), () => new Vector2(width, height).ToResolution());
         element.IsVisible = !ModLoader.IsLoadingMods;

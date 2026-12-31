@@ -164,7 +164,7 @@ public static class CampaignCompleteUI {
         ResultsFanfare.SetVolume(TankGame.Instance.IsActive ? TankGame.Settings.Audio.MusicVolume : 0f);
         _animationTime += RuntimeData.DeltaFrames;
 
-        if (InputUtils.KeyJustPressed(Keys.Enter)) {
+        if (InputUtils.KeyJustPressed(Keys.Enter) || GamepadMenu.IsConfirming) {
             SkipOrExit();
         }
     }
@@ -307,7 +307,7 @@ public static class CampaignCompleteUI {
             }
         }
         #endregion
-        txt = ForceSkip ? "Press 'Enter' to exit." : "Press 'Enter' to skip.";
+        txt = ForceSkip ? "Press 'Enter' or A to exit." : "Press 'Enter' or A to skip.";
         DrawUtils.DrawStringWithShadow(TankGame.SpriteRenderer, FontGlobals.RebirthFont, new Vector2(WindowUtils.WindowWidth / 2, WindowUtils.WindowHeight - 8), Vector2.One, txt, Color.Beige, Vector2.One.ToResolution(), 1f, Anchor.BottomCenter, 0.4f);
 
         txt = "Campaign Results";

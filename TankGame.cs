@@ -772,7 +772,7 @@ public class TankGame : Game {
                 bool useless = MouseNeededForUI ? i != Math.Max(PlayerTank.KbPlayer, 0)
                     // nor do they while nobody aims with them
                     : PlayerTank.KbPlayer != LocalPlayers.ONLINE && LocalPlayers.UsesGamepad(i) && GameHandler.AllPlayerTanks[i] is not { IsDestroyed: false, IsAimingWithGamepad: true };
-                elem.IsHidden = useless || !((!Modifiers.IsOn(Modifiers.POV) || GameUI.Paused || MainMenuUI.IsActive || LevelEditorUI.IsActive) && miceForceDrawOverride);
+                elem.IsHidden = useless || GamepadMenu.HidesCursor || !((!Modifiers.IsOn(Modifiers.POV) || GameUI.Paused || MainMenuUI.IsActive || LevelEditorUI.IsActive) && miceForceDrawOverride);
             }
 
             UIElement.UpdateElements();
@@ -841,7 +841,9 @@ public class TankGame : Game {
         WiimoteSystem.UpdatePointer();
         InputUtils.PollKBM();
         InputUtils.Watch();
-        LocalPlayers.Update(MainMenuUI.IsActive || GameUI.Paused || !CampaignGlobals.InMission, MainMenuUI.IsActive);
+        LocalPlayers.Update(MainMenuUI.IsActive || GameUI.Paused || !CampaignGlobals.InMission, MainMenuUI.IsActive,
+            MainMenuUI.IsActive && MainMenuUI.MenuState != MainMenuUI.UIState.PrimaryMenu);
+        GamepadMenu.Update();
         if (MainMenuUI.IsActive && GamepadSimulator.TakeCampaign() is { } simulatedCampaign)
             MainMenuUI.PrepareGameplay(simulatedCampaign);
         if (MainMenuUI.IsActive && GamepadSimulator.TakeVersus(Settings.Versus, out bool showsRules)) {
@@ -995,6 +997,7 @@ public class TankGame : Game {
         LocalPlayersUI.Draw(SpriteRenderer);
 
         GameHandler.RenderUI();
+        GamepadMenu.Draw(SpriteRenderer);
 
         if (IsCrashInfoVisible) DrawErrorScreen();
 

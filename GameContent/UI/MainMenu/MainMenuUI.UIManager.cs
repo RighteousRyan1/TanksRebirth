@@ -264,6 +264,28 @@ public static partial class MainMenuUI {
             spriteBatch.DrawString(FontGlobals.RebirthFont, TankGame.Instance.MOTD, motdPos, Color.White, Vector2.One * 0.5f, 0f, Anchor.TopCenter.GetAnchor(size));
         }
     }
+    /// <summary>Goes back to the previous page, like its Back button. False on the first page.</summary>
+    public static bool GoBack() {
+        switch (MenuState) {
+            case UIState.LoadingMods:
+            case UIState.PrimaryMenu:
+                return false;
+            case UIState.ModsMenu:
+                _pendingModsAction = LeaveModsMenu;
+                break;
+            case UIState.StatsMenu:
+                _pendingStatsAction = LeaveStatsMenu;
+                break;
+            case UIState.Credits:
+                MenuState = UIState.PrimaryMenu;
+                CreditsHandler.Unload();
+                break;
+            default:
+                GameUI.BackButton.OnLeftClick?.Invoke(GameUI.BackButton);
+                break;
+        }
+        return true;
+    }
     public static void UpdateUI() {
         // quite unfortunate hardcode. fix later.
         if (InputUtils.KeyJustPressed(Keys.Escape)) {
