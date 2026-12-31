@@ -209,7 +209,6 @@ public static partial class MainMenuUI {
     internal static void SetPrimaryMenuButtonsVisibility(bool visible) {
         GameUI.OptionsButton.IsVisible = visible;
         GameUI.QuitButton.IsVisible = visible;
-        GameUI.BackButton.Size.Y = 50;
 
         PlayButton.IsVisible = visible;
         ModsMenuButton.IsVisible = visible;

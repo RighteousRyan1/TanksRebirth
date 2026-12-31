@@ -121,8 +121,6 @@ public static class GameUI {
 
             MainMenuUI.MenuState = MainMenuUI.UIState.Settings;
 
-            BackButton.Size.Y = 150;
-
             if (MainMenuUI.IsActive) {
                 MainMenuUI.PlayButton.IsVisible = false;
             }
@@ -157,7 +155,8 @@ public static class GameUI {
         BackButton = new(TankGame.GameLanguage.Menu.Back, font, Color.WhiteSmoke) {
             IsVisible = false
         };
-        BackButton.SetDimensions(() => new Vector2(700, 850).ToResolution(), () => new Vector2(500, 150).ToResolution());
+        // smaller in the main menu. never write to its Size: the clicks would use another height than the one drawn
+        BackButton.SetDimensions(() => new Vector2(700, 850).ToResolution(), () => new Vector2(500, MainMenuUI.IsActive ? 75 : 150).ToResolution());
         BackButton.OnLeftClick = (uiElement) => HandleBackButton();
 
         KeyboardPlayerButton = new($"{TankGame.GameLanguage.Settings.KeyboardPlayer}: {PlayerID.GetLocalizedPlayerColorName(PlayerTank.KbPlayer)}", font, Color.WhiteSmoke) {
