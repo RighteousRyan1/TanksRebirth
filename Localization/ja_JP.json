@@ -15,7 +15,8 @@
     "Purple": "紫",
     "Orange": "オレンジ",
     "Cyan": "シアン",
-    "Magenta": "マゼンタ"
+    "Magenta": "マゼンタ",
+    "White": "白"
   },
   "General": {
     "Mission": "ミッション",
@@ -137,7 +138,11 @@
       "P1TankFlavor": "青のプレイヤー戦車 (P1)",
       "P2TankFlavor": "赤のプレイヤー戦車 (P2)",
       "P3TankFlavor": "緑のプレイヤー戦車 (P3)",
-      "P4TankFlavor": "黄色のプレイヤー戦車 (P4)"
+      "P4TankFlavor": "黄色のプレイヤー戦車 (P4)",
+      "P5TankFlavor": "オレンジ色のプレイヤー戦車 (P5)",
+      "P6TankFlavor": "水色のプレイヤー戦車 (P6)",
+      "P7TankFlavor": "赤紫色のプレイヤー戦車 (P7)",
+      "P8TankFlavor": "白色のプレイヤー戦車 (P8)"
     },
     "ObstaclePlace": {
       "WoodFlavor": "破壊不可能な障害物。",
@@ -271,6 +276,12 @@
     "ResetBindingsDesc": "すべての割り当てを初期値に戻します。",
     "KeyboardPlayerLocked": "マルチプレイでは、キーボードとマウスは常に自分の戦車を操作します。",
     "KeyboardPlayerDesc": "キーボードとマウスで操作するプレイヤーです。他のプレイヤーはゲームパッドを使います（{0}台接続中）。",
+    "ResetGamepads": "ゲームパッドをリセット",
+    "ResetGamepadsDesc": "すべてのゲームパッドを外し、好きな順番で参加し直せるようにします。",
+    "GamepadJoin": "ゲームパッド：A / × で参加\nB / ○ で退出",
+    "GamepadUnplugged": "{0}：ゲームパッドが切断されました。接続してボタンを押してください（番号の小さい順）。",
+    "InputKeyboard": "キーボード",
+    "InputGamepad": "ゲームパッド",
     "Shoot": "発射",
     "PauseBack": "ポーズ / 戻る",
     "Unbindable": "割り当て不可。",

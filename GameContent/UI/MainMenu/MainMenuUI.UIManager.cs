@@ -50,7 +50,9 @@ public static partial class MainMenuUI {
         /// <summary>The menu where the player manages their mods.</summary>
         ModsMenu,
         /// <summary>The credits scene.</summary>
-        Credits
+        Credits,
+        /// <summary>Where the rules of a local versus match are chosen.</summary>
+        Versus
     }
     static UIState _menuState;
     public static UIState MenuState {
@@ -112,7 +114,7 @@ public static partial class MainMenuUI {
             IsVisible = false,
             Tooltip = TankGame.GameLanguage.Menu.MultiplayerFlavor
         };
-        PlayButton_Multiplayer.SetDimensions(() => new Vector2(700, 750).ToResolution(), () => new Vector2(500, 50).ToResolution());
+        PlayButton_Multiplayer.SetDimensions(() => new Vector2(700, 770).ToResolution(), () => new Vector2(500, 50).ToResolution());
 
         PlayButton_Multiplayer.OnLeftClick = (uiElement) => {
             SetPlayButtonsVisibility(false);
@@ -124,7 +126,7 @@ public static partial class MainMenuUI {
             IsVisible = false,
             Tooltip = TankGame.GameLanguage.Menu.DifficultiesFlavor
         };
-        DifficultiesButton.SetDimensions(() => new Vector2(700, 550).ToResolution(), () => new Vector2(500, 50).ToResolution());
+        DifficultiesButton.SetDimensions(() => new Vector2(700, 610).ToResolution(), () => new Vector2(500, 50).ToResolution());
         DifficultiesButton.OnLeftClick = (element) => {
             ArrangeDifficultyButtons();
             MenuState = UIState.Modifiers;
@@ -146,7 +148,7 @@ public static partial class MainMenuUI {
             IsVisible = false,
             Tooltip = TankGame.GameLanguage.Menu.LevelEditFlavor
         };
-        PlayButton_LevelEditor.SetDimensions(() => new Vector2(700, 650).ToResolution(), () => new Vector2(500, 50).ToResolution());
+        PlayButton_LevelEditor.SetDimensions(() => new Vector2(700, 690).ToResolution(), () => new Vector2(500, 50).ToResolution());
         PlayButton_LevelEditor.OnLeftClick = (b) => {
             LevelEditorUI.Initialize();
             LevelEditorUI.TryOpen();
@@ -207,7 +209,6 @@ public static partial class MainMenuUI {
     internal static void SetPrimaryMenuButtonsVisibility(bool visible) {
         GameUI.OptionsButton.IsVisible = visible;
         GameUI.QuitButton.IsVisible = visible;
-        GameUI.BackButton.Size.Y = 50;
 
         PlayButton.IsVisible = visible;
         ModsMenuButton.IsVisible = visible;
@@ -262,11 +263,36 @@ public static partial class MainMenuUI {
             spriteBatch.DrawString(FontGlobals.RebirthFont, TankGame.Instance.MOTD, motdPos, Color.White, Vector2.One * 0.5f, 0f, Anchor.TopCenter.GetAnchor(size));
         }
     }
+    /// <summary>Goes back to the previous page, like its Back button. False on the first page.</summary>
+    public static bool GoBack() {
+        switch (MenuState) {
+            case UIState.LoadingMods:
+            case UIState.PrimaryMenu:
+                return false;
+            case UIState.ModsMenu:
+                _pendingModsAction = LeaveModsMenu;
+                break;
+            case UIState.StatsMenu:
+                _pendingStatsAction = LeaveStatsMenu;
+                break;
+            case UIState.Credits:
+                MenuState = UIState.PrimaryMenu;
+                CreditsHandler.Unload();
+                break;
+            default:
+                GameUI.BackButton.OnLeftClick?.Invoke(GameUI.BackButton);
+                break;
+        }
+        return true;
+    }
     public static void UpdateUI() {
         // quite unfortunate hardcode. fix later.
         if (InputUtils.KeyJustPressed(Keys.Escape)) {
             switch (MenuState) {
                 case UIState.StatsMenu:
+                case UIState.Versus:
+                    MenuState = UIState.PlayList;
+                    break;
                     MenuState = UIState.PrimaryMenu;
                     break;
                 case UIState.Credits:
@@ -280,6 +306,7 @@ public static partial class MainMenuUI {
         SetMPButtonsVisibility(MenuState == UIState.Multiplayer);
         SetPrimaryMenuButtonsVisibility(MenuState == UIState.PrimaryMenu);
         SetDifficultiesButtonsVisibility(MenuState == UIState.Modifiers);
+        SetVersusVisibility(MenuState == UIState.Versus);
 
     }
     public static void OpenUI() {
@@ -320,6 +347,8 @@ public static partial class MainMenuUI {
         SetMPButtonsVisibility(false);
         SetPlayButtonsVisibility(false);
         SetPrimaryMenuButtonsVisibility(false);
+        SetVersusVisibility(false);
+        PlayButton_Versus.IsVisible = false;
         IsActive = false;
         GraphicsUI.IsVisible = false;
         GameplayUI.BatchVisible = false;

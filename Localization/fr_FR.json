@@ -15,7 +15,8 @@
     "Purple": "Violet",
     "Orange": "Orange",
     "Cyan": "Cyan",
-    "Magenta": "Magenta"
+    "Magenta": "Magenta",
+    "White": "Blanc"
   },
   "General": {
     "Mission": "Mission",
@@ -137,7 +138,11 @@
       "P1TankFlavor": "Le tank joueur bleu (P1)",
       "P2TankFlavor": "Le tank joueur rouge  (P2)",
       "P3TankFlavor": "Le tank joueur vert  (P3)",
-      "P4TankFlavor": "Le tank joueur jaune  (P4)"
+      "P4TankFlavor": "Le tank joueur jaune  (P4)",
+      "P5TankFlavor": "Le tank joueur orange (P5)",
+      "P6TankFlavor": "Le tank joueur cyan (P6)",
+      "P7TankFlavor": "Le tank joueur magenta (P7)",
+      "P8TankFlavor": "Le tank joueur blanc (P8)"
     },
     "ObstaclePlace": {
       "WoodFlavor": "Un obstacle indestructible.",
@@ -271,6 +276,12 @@
     "ResetBindingsDesc": "Remet chaque touche à sa valeur par défaut.",
     "KeyboardPlayerLocked": "En multijoueur, le clavier et la souris contrôlent toujours votre propre char.",
     "KeyboardPlayerDesc": "Le joueur que contrôlent le clavier et la souris. Les autres utilisent des manettes ({0} connectées).",
+    "ResetGamepads": "Réinitialiser les manettes",
+    "ResetGamepadsDesc": "Retire toutes les manettes, pour que les joueurs rejoignent dans l'ordre voulu.",
+    "GamepadJoin": "Manettes : A / Croix pour rejoindre\nB / Rond pour quitter",
+    "GamepadUnplugged": "{0} : manette débranchée. Rebranchez-la puis appuyez sur un bouton (plus petit numéro d'abord).",
+    "InputKeyboard": "Clavier",
+    "InputGamepad": "Manette",
     "Shoot": "Tirer",
     "PauseBack": "Pause / Retour",
     "Unbindable": "Non assignable.",

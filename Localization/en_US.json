@@ -15,7 +15,8 @@
     "Purple": "Purple",
     "Orange": "Orange",
     "Cyan": "Cyan",
-    "Magenta": "Magenta"
+    "Magenta": "Magenta",
+    "White": "White"
   },
   "General": {
     "Mission": "Mission",
@@ -137,7 +138,11 @@
       "P1TankFlavor": "The blue player tank (P1)",
       "P2TankFlavor": "The red player tank (P2)",
       "P3TankFlavor": "The green player tank (P3)",
-      "P4TankFlavor": "The yellow player tank (P4)"
+      "P4TankFlavor": "The yellow player tank (P4)",
+      "P5TankFlavor": "The orange player tank (P5)",
+      "P6TankFlavor": "The cyan player tank (P6)",
+      "P7TankFlavor": "The magenta player tank (P7)",
+      "P8TankFlavor": "The white player tank (P8)"
     },
     "ObstaclePlace": {
       "WoodFlavor": "An indestructible obstacle.",
@@ -271,6 +276,12 @@
     "ResetBindingsDesc": "Puts every binding back to its default.",
     "KeyboardPlayerLocked": "In multiplayer the keyboard and mouse always control your own tank.",
     "KeyboardPlayerDesc": "Which player the keyboard and mouse control. The others use gamepads ({0} connected).",
+    "ResetGamepads": "Reset gamepads",
+    "ResetGamepadsDesc": "Makes every gamepad leave, so that players can join again in the order they want.",
+    "GamepadJoin": "Gamepads: press A / Cross to join\nB / Circle to leave",
+    "GamepadUnplugged": "{0}: gamepad unplugged. Plug it in, then press a button (lowest player first).",
+    "InputKeyboard": "Keyboard",
+    "InputGamepad": "Gamepad",
     "Shoot": "Shoot",
     "PauseBack": "Pause / Back",
     "Unbindable": "Unbindable.",

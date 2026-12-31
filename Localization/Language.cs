@@ -24,6 +24,7 @@ public class Language {
         public string Orange { get; set; }
         public string Cyan { get; set; }
         public string Magenta { get; set; }
+        public string White { get; set; }
     }
     public struct GeneralLocales {
         public string Mission { get; set; }
@@ -153,6 +154,10 @@ public class Language {
             public string P2TankFlavor { get; set; }
             public string P3TankFlavor { get; set; }
             public string P4TankFlavor { get; set; }
+            public string P5TankFlavor { get; set; }
+            public string P6TankFlavor { get; set; }
+            public string P7TankFlavor { get; set; }
+            public string P8TankFlavor { get; set; }
         }
         public struct ObstaclePlacement {
             public string WoodFlavor { get; set; }
@@ -296,6 +301,12 @@ public class Language {
         public string ResetBindingsDesc { get; set; }
         public string KeyboardPlayerLocked { get; set; }
         public string KeyboardPlayerDesc { get; set; }
+        public string ResetGamepads { get; set; }
+        public string ResetGamepadsDesc { get; set; }
+        public string GamepadJoin { get; set; }
+        public string GamepadUnplugged { get; set; }
+        public string InputKeyboard { get; set; }
+        public string InputGamepad { get; set; }
         public string Shoot { get; set; }
         public string PauseBack { get; set; }
         public string Unbindable { get; set; }

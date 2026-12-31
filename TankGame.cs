@@ -101,7 +101,7 @@ public class TankGame : Game {
 
     public static RasterizerState _cachedState;
 
-    public static RebirthMouse[] PlayerMice = new RebirthMouse[4];
+    public static RebirthMouse[] PlayerMice = new RebirthMouse[GameHandler.MAX_PLAYERS];
 
     // ### EVENTS ###
 
@@ -284,51 +284,31 @@ public class TankGame : Game {
             AIManager.StartThreads();
             ClientLog.Write("Tank AI Threads started.", RebirthLogLevel.Info);
 
-            // add the main player in when loading
-            PlayerMice[0] = new RebirthMouse(PlayerID.PlayerTankColors[PlayerID.Blue], PlayerID.PlayerTankColorsBright[PlayerID.Blue], PlayerID.Blue);
+            // one per possible player: only the ones in use are active
+            for (int i = 0; i < PlayerMice.Length; i++)
+                PlayerMice[i] = new RebirthMouse(PlayerID.PlayerTankColors[i], PlayerID.PlayerTankColorsBright[i], i) { IsActive = i == 0 };
 
-            InputUtils.OnGamePadConnected += InputUtils_OnGamePadConnected;
-            InputUtils.OnGamePadDisconnected += InputUtils_OnGamePadDisconnected;
+            InputUtils.OnGamePadConnected += pad =>
+                ClientLog.Write($"Gamepad {pad} connected ({InputUtils.GamePads[pad].Identifier}).", RebirthLogLevel.Info);
+            InputUtils.OnGamePadDisconnected += pad => ClientLog.Write($"Gamepad {pad} disconnected.", RebirthLogLevel.Info);
+            LocalPlayers.OnNotice += LocalPlayers_OnNotice;
 
             base.Initialize();
         } catch (Exception e) when (!Debugger.IsAttached) {
             ReportError(e);
         }
     }
-    // TODO: adjust to only add a cursor if the connecting player index is supposed to be a gamepad:
-    // 1) PlayerTank.PlayerControlledByGamepad
-    // 2) Adjust PlayerMice when this value is changed
-    // 
-    // unrelated, but check if UpdateMainClientMouse is working as intended
-    void InputUtils_OnGamePadDisconnected(int player) {
-        var plrReal = player + 1;
-        ClientLog.Write($"Gamepad disconnected from player {plrReal}.", RebirthLogLevel.Info);
-        PlayerMice[plrReal] = null;
-
-        PlrMiceRenderHandle();
+    void LocalPlayers_OnNotice(LocalPlayerNotice notice, int player) {
+        ClientLog.Write($"Player {player + 1}: {notice} (gamepad {LocalPlayers.GetGamepad(player)}, keyboard player {PlayerTank.KbPlayer + 1}, {LocalPlayers.Count} players).", RebirthLogLevel.Info);
+        if (notice == LocalPlayerNotice.Joined)
+            PlayerMice[player].Position = WindowUtils.WindowCenter;
+        SoundPlayer.PlaySoundInstance("Assets/sounds/menu/menu_tick.ogg", SoundContext.Effect);
     }
 
-    void InputUtils_OnGamePadConnected(int player) {
-        //var kbTnk = PlayerTank.KbPlayer;
-        //var numGps = InputUtils.NumGamepadsConnected;
-
-        var plrReal = player + 1;
-        ClientLog.Write($"Gamepad connected, controlling player {player}.", RebirthLogLevel.Info);
-        PlayerMice[plrReal] = new RebirthMouse(PlayerID.PlayerTankColors[plrReal], PlayerID.PlayerTankColorsBright[plrReal], plrReal) {
-            Position = MouseUtils.MousePosition + Vector2.UnitX * 100 * plrReal
-        };
-
-        PlrMiceRenderHandle();
-    }
-
-    static void PlrMiceRenderHandle() {
-        // here is where the multiplayer mouse bug was. it's fixed. but why are the colors not changing for the trail?
-        for (int i = 0; i < PlayerMice.Length; i++) {
-            if (PlayerMice[i] is null) continue;
-            PlayerMice[i].IsActive = true;
-            if (i >= PlayerTank.NumLocalPlayers) PlayerMice[i].IsActive = false;
-        }
-    }
+    /// <summary>Whether the mouse is needed for something else than playing, whoever the keyboard player is.</summary>
+    static bool MouseNeededForUI => MainMenuUI.IsActive || GameUI.Paused || LevelEditorUI.IsActive || CampaignCompleteUI.IsViewingResults;
+    // the player that the keyboard had before going online
+    static int _offlineKbPlayer;
 
     readonly JsonSerializerOptions _options = new() {
         WriteIndented = true,
@@ -340,7 +320,7 @@ public class TankGame : Game {
         // update game-related numbers
         SaveFile.TimePlayed += CurrentSessionTimer.Elapsed;
 
-        Settings.Control.PlayerUsingKeyboard = PlayerTank.KbPlayer;
+        Settings.Control.PlayerUsingKeyboard = LocalPlayers.KeyboardPreference;
 
         // save everything related to game-data
         ConfigLoader.Serialize(true);
@@ -534,7 +514,7 @@ public class TankGame : Game {
             FontGlobals.LoadLocalizedFont(LangCode.English);
             FontGlobals.LoadLocalizedFont(Settings.Language);
 
-            PlayerTank.KbPlayer = Settings.Control.PlayerUsingKeyboard;
+            LocalPlayers.LoadKeyboardPreference(Settings.Control.PlayerUsingKeyboard);
 
             FontGlobals.RebirthFont = FontGlobals.RebirthFontSystem.GetFont(35);
             FontGlobals.RebirthFontLarge = FontGlobals.RebirthFontSystem.GetFont(120);
@@ -702,19 +682,18 @@ public class TankGame : Game {
 
                 // ensures player mouse is controlled properly... could be hacky?
                 // if (Client.IsConnected()) PlayerTank.KbPlayer = NetPlay.CurrentClient.Id;
-                if (Client.IsConnected())
-                    PlayerTank.KbPlayer = -2;
-
-                if (PlayerTank.KbPlayer > -1) {
-                    var numMice = InputUtils.NumConnectedInputs;
-                    // fallback if the mouse of the player being controlled by KBM is nonexistent
-                    if (numMice - 1 < PlayerTank.KbPlayer) {
-                        PlayerTank.KbPlayer = InputUtils.NumGamepadsConnected;
-                    }
-                    PlayerMice[PlayerTank.KbPlayer].Position = MouseUtils.MousePosition;
+                if (Client.IsConnected()) {
+                    if (PlayerTank.KbPlayer != LocalPlayers.ONLINE)
+                        _offlineKbPlayer = PlayerTank.KbPlayer;
+                    PlayerTank.KbPlayer = LocalPlayers.ONLINE;
                 }
+                else if (PlayerTank.KbPlayer == LocalPlayers.ONLINE)
+                    PlayerTank.KbPlayer = _offlineKbPlayer;
+
+                if (PlayerTank.KbPlayer > -1)
+                    PlayerMice[PlayerTank.KbPlayer].Position = MouseUtils.MousePosition;
                 // more hacks, more hacks. but it works
-                else if (MainMenuUI.IsActive || PlayerTank.KbPlayer < -1 || GameUI.Paused) {
+                else if (MouseNeededForUI || PlayerTank.KbPlayer < -1) {
                     var myClient = NetPlay.GetMyClientId();
                     PlayerMice[0].Position = MouseUtils.MousePosition;
                     PlayerMice[0].MouseColor = PlayerID.PlayerTankColors[myClient];
@@ -788,7 +767,12 @@ public class TankGame : Game {
             for (int i = 0; i < PlayerMice.Length; i++) {
                 var elem = PlayerMice[i];
                 if (elem is null) continue;
-                elem.IsHidden = !((!Modifiers.IsOn(Modifiers.POV) || GameUI.Paused || MainMenuUI.IsActive || LevelEditorUI.IsActive) && miceForceDrawOverride);
+                elem.IsActive = i < PlayerTank.NumLocalPlayers;
+                // the cursors of the gamepads do nothing in menus
+                bool useless = MouseNeededForUI ? i != Math.Max(PlayerTank.KbPlayer, 0)
+                    // nor do they while nobody aims with them
+                    : PlayerTank.KbPlayer != LocalPlayers.ONLINE && LocalPlayers.UsesGamepad(i) && GameHandler.AllPlayerTanks[i] is not { IsDestroyed: false, IsAimingWithGamepad: true };
+                elem.IsHidden = useless || GamepadMenu.HidesCursor || !((!Modifiers.IsOn(Modifiers.POV) || GameUI.Paused || MainMenuUI.IsActive || LevelEditorUI.IsActive) && miceForceDrawOverride);
             }
 
             UIElement.UpdateElements();
@@ -857,6 +841,15 @@ public class TankGame : Game {
         WiimoteSystem.UpdatePointer();
         InputUtils.PollKBM();
         InputUtils.Watch();
+        LocalPlayers.Update(MainMenuUI.IsActive || GameUI.Paused || !CampaignGlobals.InMission, MainMenuUI.IsActive,
+            MainMenuUI.IsActive && MainMenuUI.MenuState != MainMenuUI.UIState.PrimaryMenu);
+        GamepadMenu.Update();
+        if (MainMenuUI.IsActive && GamepadSimulator.TakeCampaign() is { } simulatedCampaign)
+            MainMenuUI.PrepareGameplay(simulatedCampaign);
+        if (MainMenuUI.IsActive && GamepadSimulator.TakeVersus(Settings.Versus, out bool showsRules)) {
+            if (showsRules) MainMenuUI.OpenVersus();
+            else MainMenuUI.TryStartVersus();
+        }
 
         RoomScene.Update();
         RainShader.Update();
@@ -1001,7 +994,10 @@ public class TankGame : Game {
 
         SpriteRenderer.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, rasterizerState: RenderGlobals.DefaultRasterizer);
 
+        LocalPlayersUI.Draw(SpriteRenderer);
+
         GameHandler.RenderUI();
+        GamepadMenu.Draw(SpriteRenderer);
 
         if (IsCrashInfoVisible) DrawErrorScreen();
 

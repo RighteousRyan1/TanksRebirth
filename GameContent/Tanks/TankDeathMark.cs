@@ -26,7 +26,10 @@ public class TankDeathMark {
         Red,
         Green,
         Yellow,
-        White
+        White,
+        Orange,
+        Cyan,
+        Magenta
     }
 
     /// <summary>Resurrects <see cref="StoredTank"/>.</summary>
@@ -59,7 +62,7 @@ public class TankDeathMark {
     }
 
     public static TankDeathMark Create(Tank tank, CheckColor color) {
-        if (totalDeathMarks + 1 > MAX_DEATH_MARKS) return null!;
+        if (totalDeathMarks + 1 >= MAX_DEATH_MARKS) return null!;
 
         return new(tank, color);
     }

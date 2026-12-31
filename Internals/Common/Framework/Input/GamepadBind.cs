@@ -8,17 +8,19 @@ namespace TanksRebirth.Internals.Common.Framework.Input;
 public class GamepadBind : IInputBind<Buttons> {
     public static List<GamepadBind> AllGamepadBinds { get; internal set; } = [];
     public string Name { get; set; } = "Not Named";
-    public bool JustPressed(int player) {
-        if (PendReassign)
+    /// <param name="index">The index of the gamepad, not the player. -1 (no gamepad) is never pressed.</param>
+    public bool JustPressed(int index) {
+        if (PendReassign || index < 0 || index >= InputUtils.MAX_GAMEPADS)
             return false;
 
-        return InputUtils.ButtonJustPressed(player, Assigned);
+        return InputUtils.ButtonJustPressed(index, Assigned);
     }
-    public bool IsPressed(int player) {
-        if (PendReassign)
+    /// <param name="index">The index of the gamepad, not the player. -1 (no gamepad) is never pressed.</param>
+    public bool IsPressed(int index) {
+        if (PendReassign || index < 0 || index >= InputUtils.MAX_GAMEPADS)
             return false;
 
-        return InputUtils.GamePads[player].Current.IsButtonDown(Assigned);
+        return InputUtils.IsButtonDown(InputUtils.GamePads[index].Current, Assigned);
     }
     public bool PendReassign { get; set; } = false;
     public Buttons Assigned { get; set; } = BindParser.None; // for some reason Buttons.None does not exist. fml
@@ -61,8 +63,9 @@ public class GamepadBind : IInputBind<Buttons> {
 
     internal void Update() {
         if (PendReassign) {
-            // first connected controller will always have to reassign
-            PollReassign(0);
+            // any connected controller can reassign
+            for (int i = 0; i < InputUtils.MAX_GAMEPADS && PendReassign; i++)
+                PollReassign(i);
             return;
         }
 

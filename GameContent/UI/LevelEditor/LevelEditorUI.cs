@@ -930,6 +930,10 @@ public static partial class LevelEditorUI {
             PlayerID.Red => TankGame.GameLanguage.LevelEdit.PlayerPlace.P2TankFlavor,
             PlayerID.Green => TankGame.GameLanguage.LevelEdit.PlayerPlace.P3TankFlavor,
             PlayerID.Yellow => TankGame.GameLanguage.LevelEdit.PlayerPlace.P4TankFlavor,
+            PlayerID.Orange => TankGame.GameLanguage.LevelEdit.PlayerPlace.P5TankFlavor,
+            PlayerID.Cyan => TankGame.GameLanguage.LevelEdit.PlayerPlace.P6TankFlavor,
+            PlayerID.Magenta => TankGame.GameLanguage.LevelEdit.PlayerPlace.P7TankFlavor,
+            PlayerID.White => TankGame.GameLanguage.LevelEdit.PlayerPlace.P8TankFlavor,
             _ => CUSTOM_CONTENT_WARNING
         };
     }

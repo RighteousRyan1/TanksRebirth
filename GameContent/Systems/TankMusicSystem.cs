@@ -115,6 +115,12 @@ public static class TankMusicSystem {
         foreach (var song in Audio)
             song.Value?.SetVolume(0f);
 
+        if (VersusMode.VersusMatch.IsActive) {
+            CurrentSong = Audio[VersusMode.VersusMatch.Song];
+            CurrentSong.SetVolume(TankGame.Settings.Audio.MusicVolume * VolumeMultiplier);
+            return;
+        }
+
         // i feel like && -> || ?
         if (MainMenuUI.IsActive && AIManager.CountAll() == 0 || TierHighest == TankID.None) return;
 

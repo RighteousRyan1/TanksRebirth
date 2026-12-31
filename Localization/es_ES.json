@@ -15,7 +15,8 @@
     "Purple": "Morado",
     "Orange": "Naranja",
     "Cyan": "Cyan",
-    "Magenta": "Magenta"
+    "Magenta": "Magenta",
+    "White": "Blanco"
   },
   "General": {
     "Mission": "Misión",
@@ -137,7 +138,11 @@
       "P1TankFlavor": "El tanque del jugador azul (P1)",
       "P2TankFlavor": "El tanque del jugador rojo (P2)",
       "P3TankFlavor": "El tanque del jugador verde (P3)",
-      "P4TankFlavor": "El tanque del jugador amarillo (P4)"
+      "P4TankFlavor": "El tanque del jugador amarillo (P4)",
+      "P5TankFlavor": "El tanque del jugador naranja (P5)",
+      "P6TankFlavor": "El tanque del jugador cian (P6)",
+      "P7TankFlavor": "El tanque del jugador magenta (P7)",
+      "P8TankFlavor": "El tanque del jugador blanco (P8)"
     },
     "ObstaclePlace": {
       "WoodFlavor": "Un obstaculo indestructible.",
@@ -271,6 +276,12 @@
     "ResetBindingsDesc": "Restablece todas las asignaciones a sus valores por defectos.",
     "KeyboardPlayerLocked": "En multijugador, el teclado y el ratón siempre controlan su propio tanque.",
     "KeyboardPlayerDesc": "Qué jugador controlan el teclado y el ratón. Los demás usan mandos ({0} conectados).",
+    "ResetGamepads": "Restablecer mandos",
+    "ResetGamepadsDesc": "Retira todos los mandos para que los jugadores se unan en el orden que quieran.",
+    "GamepadJoin": "Mandos: A / Cruz para unirse\nB / Círculo para salir",
+    "GamepadUnplugged": "{0}: mando desconectado. Conéctalo y pulsa un botón (primero el número más bajo).",
+    "InputKeyboard": "Teclado",
+    "InputGamepad": "Mando",
     "Shoot": "Disparar",
     "PauseBack": "Pausa / Atrás",
     "Unbindable": "No reasignable.",

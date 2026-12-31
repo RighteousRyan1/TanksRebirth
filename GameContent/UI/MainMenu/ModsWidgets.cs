@@ -287,6 +287,14 @@ public sealed class ModsList : UIElement {
 
     public void ScrollBy(float pixels) => _targetScroll = MathHelper.Clamp(_targetScroll + pixels, 0f, MaxScroll);
 
+    /// <summary>Scrolls right away, just enough to see the whole card.</summary>
+    public void ShowCard(int index) {
+        float top = index * StepPx;
+        _targetScroll = MathHelper.Clamp(_targetScroll, MathF.Max(top + CardPx + PadPx * 2 - Hitbox.Height, 0f), top);
+        _scroll = _targetScroll;
+        Tick(false);
+    }
+
     /// <summary>Eases the list towards where it is meant to be scrolled to, then puts the cards where that leaves them.</summary>
     /// <param name="hidden">True while the menu is covered (mods loading), so no card takes input.</param>
     public void Tick(bool hidden) {

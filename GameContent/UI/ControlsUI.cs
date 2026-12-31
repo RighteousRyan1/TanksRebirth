@@ -85,6 +85,9 @@ public static class ControlsUI {
             ? TankGame.GameLanguage.Settings.KeyboardPlayerLocked
             : string.Format(TankGame.GameLanguage.Settings.KeyboardPlayerDesc, InputUtils.NumGamepadsConnected);
 
+        Page.Button(right, SettingsUI.RowY(6), SettingsUI.ColumnW, lang.Settings.ResetGamepads,
+            lang.Settings.ResetGamepadsDesc, LocalPlayers.Reset, () => !Client.IsConnected());
+
         var shoot = Page.Row(right, SettingsUI.RowY(1), lang.Settings.Shoot, lang.Settings.Unbindable,
             () => MouseName(MouseInput.Left), _ => { }, () => false);
         shoot.ShowArrows = false;
@@ -159,7 +162,7 @@ public static class ControlsUI {
             CancelRebind();
     }
 
-    static void CancelRebind() {
+    internal static void CancelRebind() {
         if (_rebinding is null)
             return;
         var bind = _rebinding.Bind;
@@ -205,28 +208,15 @@ public static class ControlsUI {
     }
 
     static void StepKeyboardPlayer(int dir) {
-        var numGps = InputUtils.NumGamepadsConnected;
+        // from "nobody" to the last player, and around
+        var last = System.Math.Min(LocalPlayers.NumJoinedGamepads, LocalPlayers.MAX - 1);
         var next = PlayerTank.KbPlayer + dir;
+        if (next > last) next = LocalPlayers.NO_KEYBOARD;
+        else if (next < LocalPlayers.NO_KEYBOARD) next = last;
 
-        if (numGps == 0 && next == -1) next = 0;
-        if (next > numGps)
-            if (numGps != 0)
-                next = -1;
-            else
-                next = 0;
-        else if (next < -1)
-            next = numGps;
-        PlayerTank.KbPlayer = next;
+        LocalPlayers.SetKeyboardPlayer(next);
         if (GameUI.KeyboardPlayerButton is not null)
-            GameUI.KeyboardPlayerButton.Text = $"{TankGame.GameLanguage.Settings.KeyboardPlayer}: {PlayerID.GetLocalizedPlayerColorName(next)}";
-
-        // properly hide unused mice/input methods
-        var mice = TankGame.PlayerMice;
-        for (int i = 0; i < mice.Length; i++) {
-            if (mice[i] is null) continue;
-            mice[i].IsActive = true;
-            if (i >= PlayerTank.NumLocalPlayers) mice[i].IsActive = false;
-        }
+            GameUI.KeyboardPlayerButton.Text = $"{TankGame.GameLanguage.Settings.KeyboardPlayer}: {PlayerID.GetLocalizedPlayerColorName(PlayerTank.KbPlayer)}";
     }
 
     /// <summary>Opens the settings window on this page.</summary>

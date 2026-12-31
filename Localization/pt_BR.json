@@ -15,7 +15,8 @@
     "Purple": "Roxo",
     "Orange": "Laranja",
     "Cyan": "Ciano",
-    "Magenta": "Magenta"
+    "Magenta": "Magenta",
+    "White": "Branco"
   },
   "General": {
     "Mission": "Missão",
@@ -137,7 +138,11 @@
       "P1TankFlavor": "O tanque azul do jogador (P1)",
       "P2TankFlavor": "O tanque vermelho do jogador (P2)",
       "P3TankFlavor": "O tanque verde do jogador (P3)",
-      "P4TankFlavor": "O tanque amarelo do jogador (P4)"
+      "P4TankFlavor": "O tanque amarelo do jogador (P4)",
+      "P5TankFlavor": "O tanque laranja do jogador (P5)",
+      "P6TankFlavor": "O tanque ciano do jogador (P6)",
+      "P7TankFlavor": "O tanque magenta do jogador (P7)",
+      "P8TankFlavor": "O tanque branco do jogador (P8)"
     },
     "ObstaclePlace": {
       "WoodFlavor": "Um obstáculo indestrutível.",
@@ -271,6 +276,12 @@
     "ResetBindingsDesc": "Volta todos os atalhos ao padrão.",
     "KeyboardPlayerLocked": "No multijogador, o teclado e o mouse sempre controlam o seu próprio tanque.",
     "KeyboardPlayerDesc": "Qual jogador o teclado e o mouse controlam. Os outros usam controles ({0} conectados).",
+    "ResetGamepads": "Redefinir controles",
+    "ResetGamepadsDesc": "Remove todos os controles para que os jogadores entrem na ordem que quiserem.",
+    "GamepadJoin": "Controles: A / X para entrar\nB / Círculo para sair",
+    "GamepadUnplugged": "{0}: controle desconectado. Conecte-o e aperte um botão (menor número primeiro).",
+    "InputKeyboard": "Teclado",
+    "InputGamepad": "Controle",
     "Shoot": "Atirar",
     "PauseBack": "Pausar / Voltar",
     "Unbindable": "Não pode ser alterado.",

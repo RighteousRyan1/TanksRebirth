@@ -37,8 +37,8 @@ public sealed record ChatSystem {
 
     // in seconds, not ticks
     public const float LIFETIME_MAX = 4f;
-    public static string[] RecentPlayerMsg = new string[4];
-    public static float[] RecentPlayerMsgLifetime = new float[4];
+    public static string[] RecentPlayerMsg = new string[GameHandler.MAX_PLAYERS];
+    public static float[] RecentPlayerMsgLifetime = new float[GameHandler.MAX_PLAYERS];
     public static List<ChatMessage> ChatMessages = [];
     public static int UnreadMessageCount;
     public static bool IsOpen;

@@ -121,8 +121,6 @@ public static class GameUI {
 
             MainMenuUI.MenuState = MainMenuUI.UIState.Settings;
 
-            BackButton.Size.Y = 150;
-
             if (MainMenuUI.IsActive) {
                 MainMenuUI.PlayButton.IsVisible = false;
             }
@@ -157,7 +155,8 @@ public static class GameUI {
         BackButton = new(TankGame.GameLanguage.Menu.Back, font, Color.WhiteSmoke) {
             IsVisible = false
         };
-        BackButton.SetDimensions(() => new Vector2(700, 850).ToResolution(), () => new Vector2(500, 150).ToResolution());
+        // smaller in the main menu. never write to its Size: the clicks would use another height than the one drawn
+        BackButton.SetDimensions(() => new Vector2(700, 850).ToResolution(), () => new Vector2(500, MainMenuUI.IsActive ? 75 : 150).ToResolution());
         BackButton.OnLeftClick = (uiElement) => HandleBackButton();
 
         KeyboardPlayerButton = new($"{TankGame.GameLanguage.Settings.KeyboardPlayer}: {PlayerID.GetLocalizedPlayerColorName(PlayerTank.KbPlayer)}", font, Color.WhiteSmoke) {
@@ -165,9 +164,7 @@ public static class GameUI {
         };
         KeyboardPlayerButton.SetDimensions(() => new Vector2(WindowUtils.WindowWidth - 300.ToResolutionX(), 10.ToResolutionY()), () => new Vector2(250, 50).ToResolution());
         KeyboardPlayerButton.OnLeftClick = (ui) => {
-            PlayerTank.KbPlayer++;
-            if (PlayerTank.KbPlayer > InputUtils.NumGamepadsConnected)
-                PlayerTank.KbPlayer = -1;
+            LocalPlayers.SetKeyboardPlayer(PlayerTank.KbPlayer + 1 >= PlayerTank.NumLocalPlayers ? LocalPlayers.NO_KEYBOARD : PlayerTank.KbPlayer + 1);
 
             KeyboardPlayerButton.Text = $"{TankGame.GameLanguage.Settings.KeyboardPlayer}: {PlayerID.GetLocalizedPlayerColorName(PlayerTank.KbPlayer)}";
         };
@@ -248,6 +245,11 @@ public static class GameUI {
         QuitButton.IsVisible = false;
         OptionsButton.IsVisible = false;
         TankMusicSystem.StopAll();
+
+        if (VersusMode.VersusMatch.IsActive) {
+            VersusMode.VersusMatch.Restart();
+            return;
+        }
 
         // freeze everything while the intermission fades in
         IntermissionSystem.IsAwaitingNewMission = true;
@@ -393,6 +395,11 @@ public static class GameUI {
         }
         if (MainMenuUI.MenuState == MainMenuUI.UIState.StatsMenu)
             MainMenuUI.MenuState = MainMenuUI.UIState.PrimaryMenu;
+
+        if (MainMenuUI.IsActive && MainMenuUI.MenuState == MainMenuUI.UIState.Versus) {
+            MainMenuUI.MenuState = MainMenuUI.UIState.PlayList;
+            return;
+        }
 
         // WHAT THE HELL IS THIS CODE????
         if (MainMenuUI.IsActive) {

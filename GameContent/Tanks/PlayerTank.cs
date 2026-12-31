@@ -25,6 +25,7 @@ using TanksRebirth.Internals.Common.Framework.Collisions;
 using TanksRebirth.Internals.Common.Framework.Input;
 using TanksRebirth.Internals.Common.Utilities;
 using TanksRebirth.Net;
+using TanksRebirth.GameContent.VersusMode;
 
 namespace TanksRebirth.GameContent.Tanks;
 
@@ -44,7 +45,7 @@ public ref struct PlayerBinds {
     public Keybind ToggleShootPath;
 }
 public class PlayerTank : Tank {
-    public static int NumLocalPlayers => KbPlayer == -1 ? InputUtils.NumGamepadsConnected : InputUtils.NumConnectedInputs;
+    public static int NumLocalPlayers => KbPlayer == LocalPlayers.ONLINE ? InputUtils.NumConnectedInputs : LocalPlayers.Count;
     #region The Rest
 
     // "My" denotes that it's for the client's tank team/tank type
@@ -62,7 +63,7 @@ public class PlayerTank : Tank {
     }
     public static CampaignStats PlayerStatistics;
     public static bool _drawShotPath;
-    public static int[] KillCounts { get; set; } = [0, 0, 0, 0];
+    public static int[] KillCounts { get; set; } = new int[GameHandler.MAX_PLAYERS];
     public int PlayerId { get; } = -1;
     public int PlayerType { get; }
 
@@ -72,7 +73,8 @@ public class PlayerTank : Tank {
     public static Keybind MoveRight = new("Right", Keys.D);
     public static Keybind PlaceMine = new("Place Mine", Keys.Space);
     public static Keybind ShowShotPath = new("Draw Shot Path", Keys.Q);
-    public static GamepadBind GamePadShoot = new("Fire Bullet", Buttons.RightShoulder);
+    // R2 / RT, or R on a GameCube controller
+    public static GamepadBind GamePadShoot = new("Fire Bullet", Buttons.RightTrigger);
     public static GamepadBind GamePadPlaceMine = new("Place Mine", Buttons.A);
 
     bool playerControl;
@@ -83,7 +85,7 @@ public class PlayerTank : Tank {
     public Vector2 oldPosition;
     #endregion
 
-    public static Vector2[] AimTargets = new Vector2[4];
+    public static Vector2[] AimTargets = new Vector2[GameHandler.MAX_PLAYERS];
 
     // -1 if all are controllers!
     // -2 is only the client tank
@@ -92,7 +94,10 @@ public class PlayerTank : Tank {
     /// <br></br>
     /// -1 if all players are/should be controllers. -2 if in an online context.
     /// </summary>
-    public static int KbPlayer = PlayerID.Blue;
+    public static int KbPlayer {
+        get => LocalPlayers.KeyboardPlayer;
+        set => LocalPlayers.KeyboardPlayer = value;
+    }
 
     /// <summary>
     /// True if this player is the one controlled by keyboard+mouse.
@@ -100,24 +105,12 @@ public class PlayerTank : Tank {
     public bool UsesKeyboard => PlayerId == KbPlayer;
 
     /// <summary>
-    /// Returns the gamepad index for this player, or -1 if this player uses keyboard/mouse.
-    /// The mapping "packs" gamepads so that when one player is KBM, the controllers shift down.
+    /// Returns the gamepad index for this player, or -1 if this player uses keyboard/mouse or their gamepad is unplugged.
     /// </summary>
-    public int GamepadIndex {
-        get {
-            if (KbPlayer == -1)
-                return PlayerId; // everyone is controller: 0->0, 1->1...
+    public int GamepadIndex => KbPlayer == LocalPlayers.ONLINE ? PlayerId - 1 : LocalPlayers.GetGamepad(PlayerId);
 
-            if (PlayerId == KbPlayer)
-                return -1; // THIS player is keyboard+mouse, no gamepad index.
-
-            if (PlayerId < KbPlayer)
-                return PlayerId; // before the KBM slot, indices are unchanged.
-
-            // after the KBM slot, shift left by one
-            return PlayerId - 1;
-        }
-    }
+    /// <summary>Whether this player is holding the right stick. The turret and the cursor only follow it then.</summary>
+    public bool IsAimingWithGamepad { get; private set; }
 
     /// <summary>The input method of this player.</summary>
     public PlayerInput InputMethod = PlayerInput.KBM;
@@ -135,7 +128,7 @@ public class PlayerTank : Tank {
     /// <summary>The amount of lives for every existing player. Access a certain player's life count via indexing this array with a PlayerID entry.
     /// <para>Note that lives are always synced on multiplayer.</para>
     /// </summary>
-    public static int[] Lives { get; set; } = new int[Server.MaxClients];
+    public static int[] Lives { get; set; } = new int[GameHandler.MAX_PLAYERS];
 
     /// <summary>In multiplayer, gets the lives of the client that this code is currently being called on.</summary>
     public static int GetMyLives() => Lives[NetPlay.GetMyClientId()];
@@ -208,11 +201,8 @@ public class PlayerTank : Tank {
         properties.Deceleration = 0.6f;
         properties.TurningSpeed = 0.1f;
 
-        int padIndex = GamepadIndex;
-        bool hasGamepad =
-            padIndex >= 0 &&
-            padIndex < InputUtils.GamePads.Length &&
-            InputUtils.GamePads[padIndex].Current.IsConnected;
+        // even if it's unplugged right now: it will come back
+        bool hasGamepad = LocalPlayers.UsesGamepad(PlayerId);
 
         // just like the original
         properties.MaximalTurn = hasGamepad ? TankProperties.MAX_TURN_DPAD_RADS : TankProperties.MAX_TURN_JOYP_RADS;
@@ -226,6 +216,10 @@ public class PlayerTank : Tank {
             PlayerID.Red => Color.Crimson,
             PlayerID.Green => Color.Lime,
             PlayerID.Yellow => Color.Yellow,
+            PlayerID.Orange => Color.Orange,
+            PlayerID.Cyan => Color.Cyan,
+            PlayerID.Magenta => Color.Magenta,
+            PlayerID.White => Color.White,
             _ => throw new Exception($"The player type with number \"{PlayerType}\" is not mapped to a color!"),
         };
 
@@ -279,7 +273,8 @@ public class PlayerTank : Tank {
             return;
         }
 
-        if (!TankGame.MouseUIHover) {
+        // the mouse being over some UI only matters to whoever holds the mouse
+        if (!TankGame.MouseUIHover || LocalPlayers.UsesGamepad(PlayerId)) {
             if (NetPlay.IsClientMatched(PlayerId)) {
                 if (!Properties.Stationary && CurShootStun <= 0 && CurMineStun <= 0) {
                     switch (InputMethod) {
@@ -296,7 +291,7 @@ public class PlayerTank : Tank {
                 }
 
                 // THIS MUST HAVE A BETTER WAY
-                if (InputUtils.Click() && (UsesKeyboard || KbPlayer == -2)) {
+                if ((InputUtils.Click() || InputUtils.MouseLeft && VersusMatch.HasAutomaticFire(PlayerId)) && (UsesKeyboard || KbPlayer == -2)) {
                     Shoot();
                 }
             }
@@ -319,13 +314,13 @@ public class PlayerTank : Tank {
 
         if (UsesKeyboard) {
             AimTargets[PlayerId] = MouseUtils.MousePosition;
-            var numMice = InputUtils.NumConnectedInputs;
-
-            // ensures the mouse is not used if invalid
-            if (numMice - 1 > KbPlayer) {
-                TankGame.PlayerMice[PlayerId].Position = MouseUtils.MousePosition;
-            }
+            TankGame.PlayerMice[PlayerId].Position = MouseUtils.MousePosition;
         }
+
+        bool isLocalGamepad = KbPlayer != LocalPlayers.ONLINE && LocalPlayers.UsesGamepad(PlayerId);
+        IsAimingWithGamepad = isLocalGamepad && TryAimWithRightStick();
+        // the turret keeps its direction instead of pointing at where the cursor was left on the screen
+        if (isLocalGamepad && !IsAimingWithGamepad && !Modifiers.IsOn(Modifiers.POV)) return;
 
         // TODO: somehow i broke something here. why
         var denyFpsAiming = !Modifiers.IsOn(Modifiers.POV) || LevelEditorUI.IsActive || MainMenuUI.IsActive;
@@ -375,6 +370,22 @@ public class PlayerTank : Tank {
         }
         else
             _povMouseAnchor = null;
+    }
+    /// <summary>Moves the cursor of this player around its tank. False if the right stick is at rest, or the gamepad unplugged.</summary>
+    bool TryAimWithRightStick() {
+        int padIndex = GamepadIndex;
+        if (padIndex < 0) return false;
+
+        var rightStick = InputUtils.GamePads[padIndex].Current.ThumbSticks.Right;
+        if (rightStick.Length() <= StickDeadzone) return false;
+
+        var unprojectedPosition = MatrixUtils.ConvertWorldToScreen(
+            new Vector3(0, 11, 0), DrawParams.World, DrawParams.View, DrawParams.Proj);
+
+        TankGame.PlayerMice[PlayerId].Position = new Vector2(
+            (int)(unprojectedPosition.X + rightStick.X * 400),
+            (int)(unprojectedPosition.Y - rightStick.Y * 400));
+        return true;
     }
     public override void Remove(bool nullifyMe) {
         if (nullifyMe) {
@@ -434,7 +445,6 @@ public class PlayerTank : Tank {
         int padIndex = GamepadIndex;
 
         var leftStick = InputUtils.GamePads[padIndex].Current.ThumbSticks.Left;
-        var rightStick = InputUtils.GamePads[padIndex].Current.ThumbSticks.Right;
         var dPad = InputUtils.GamePads[padIndex].Current.DPad;
 
         // inverse y because stick down is positive y (which is up z)
@@ -461,22 +471,14 @@ public class PlayerTank : Tank {
             DesiredDirection.X = 1;
         }
 
-        if (GamePadShoot.JustPressed(GamepadIndex))
+        if (GamePadShoot.JustPressed(GamepadIndex) || GamePadShoot.IsPressed(GamepadIndex) && VersusMatch.HasAutomaticFire(PlayerId))
             Shoot(false);
         if (GamePadPlaceMine.JustPressed(GamepadIndex))
             LayMine();
 
-        if (rightStick.Length() > 0) {
-            // ChatSystem.SendMessage(rightStick);
-            var unprojectedPosition = MatrixUtils.ConvertWorldToScreen(
-                new Vector3(0, 11, 0), DrawParams.World, DrawParams.View, DrawParams.Proj);
-
-            var newMousePos = new Vector2(
-                (int)(unprojectedPosition.X + rightStick.X * 400),
-                (int)(unprojectedPosition.Y - rightStick.Y * 400));
-
-            TankGame.PlayerMice[PlayerId].Position = newMousePos;
-        }
+        // local players already aimed, see ProcessPlayerMouse
+        if (KbPlayer == LocalPlayers.ONLINE)
+            TryAimWithRightStick();
     }
     void ControlHandle_KBM() {
         if (PlayerId != KbPlayer && KbPlayer > -2)
@@ -528,16 +530,23 @@ public class PlayerTank : Tank {
 
             Remove(false);
 
-            var c = PlayerType switch {
+            var c = VersusMatch.SkinOf(PlayerType) switch {
                 PlayerID.Blue => TankDeathMark.CheckColor.Blue,
                 PlayerID.Red => TankDeathMark.CheckColor.Red,
                 PlayerID.Green => TankDeathMark.CheckColor.Green,
                 PlayerID.Yellow => TankDeathMark.CheckColor.Yellow, // TODO: change these colors.
+                PlayerID.Orange => TankDeathMark.CheckColor.Orange,
+                PlayerID.Cyan => TankDeathMark.CheckColor.Cyan,
+                PlayerID.Magenta => TankDeathMark.CheckColor.Magenta,
+                PlayerID.White => TankDeathMark.CheckColor.White,
                 _ => throw new Exception($"Player Death Mark for colour {PlayerType} is not supported."),
             };
             TankDeathMark.Create(this, c);
 
             base.Destroy(context, netSend);
+
+            // being destroyed by a friend is part of the game there
+            if (VersusMatch.IsActive) return;
 
             if (context.Source is not PlayerTank player) return;
 
@@ -713,7 +722,7 @@ public class PlayerTank : Tank {
 
         // draw every player's bullet count, even in MP
         var goodToDraw = !MainMenuUI.IsActive && !LevelEditorUI.IsActive;
-        if (goodToDraw) {
+        if (goodToDraw && !GameSceneUI.UsesPlayerPanels) {
             var tex = GameResources.GetGameResource<Texture2D>("Assets/textures/ui/bullet_ui");
             // based off of a normal shell limit of 5.
             var shellCountScale = MathF.Min(1f, 5f / Properties.ShellLimit);
@@ -786,8 +795,13 @@ public class PlayerTank : Tank {
             !MainMenuUI.IsActive && !LevelEditorUI.IsActive && IntermissionHandler.TankFunctionWait > 0
             || MainMenuUI.MenuState == MainMenuUI.UIState.Multiplayer;
 
+        bool needsLabel = goodToDraw && !Client.IsConnected() && NumLocalPlayers > 1 && !(Properties.Invisible && CampaignGlobals.InMission);
+        // the arrows of tanks side by side would hide each other
+        if (needsLabel)
+            GameSceneUI.DrawPlayerLabel(spriteBatch, this, needClarification ? 0.55f : 0.4f);
+
         //  && PlayerId < Server.CurrentClientCount
-        if (needClarification) {
+        else if (needClarification) {
             var playerColor = PlayerID.PlayerTankColors[PlayerType];
             var pos = MatrixUtils.ConvertWorldToScreen(Vector3.Zero, DrawParams.World, DrawParams.View, DrawParams.Proj) - new Vector2(0, 50).ToResolution();
 
